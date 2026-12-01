@@ -197,11 +197,17 @@ class Radar {
 
   /** set the user ID for tracking. pass `undefined` to clear. */
   public static setUserId(userId?: string) {
+    const previousUserId = Storage.getItem(Storage.USER_ID);
+
     if (!userId) {
       Storage.removeItem(Storage.USER_ID);
-      return;
+    } else {
+      Storage.setItem(Storage.USER_ID, String(userId).trim());
     }
-    Storage.setItem(Storage.USER_ID, String(userId).trim());
+
+    if (Storage.getItem(Storage.USER_ID) !== previousUserId) {
+      Config.invalidateContext();
+    }
   }
 
   /** set a description for the current user. pass `undefined` to clear. */
@@ -286,11 +292,17 @@ class Radar {
 
   /** set the product identifier for tracking requests. pass `undefined` to clear */
   public static setProduct(product?: string) {
+    const previousProduct = Storage.getItem(Storage.PRODUCT);
+
     if (!product) {
       Storage.removeItem(Storage.PRODUCT);
-      return;
+    } else {
+      Storage.setItem(Storage.PRODUCT, String(product).trim());
     }
-    Storage.setItem(Storage.PRODUCT, String(product).trim());
+
+    if (Storage.getItem(Storage.PRODUCT) !== previousProduct) {
+      Config.invalidateContext();
+    }
   }
 
   ///////////////////////
