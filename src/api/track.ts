@@ -36,7 +36,8 @@ class TrackAPI {
     const locationAuthorization = await Navigator.getPermissionStatus();
 
     // user indentification fields
-    const userId = params.userId || Storage.getItem(Storage.USER_ID);
+    const previousUserId = Storage.getItem(Storage.USER_ID);
+    const userId = params.userId || previousUserId;
     const deviceId = params.deviceId || Device.getDeviceId();
     const installId = params.installId || Device.getInstallId();
     const sessionId = Session.getSessionId();
@@ -48,6 +49,10 @@ class TrackAPI {
       Logger.warn('userId not provided for trackOnce.');
     } else {
       Storage.setItem(Storage.USER_ID, userId);
+
+      if (Storage.getItem(Storage.USER_ID) !== previousUserId) {
+        Config.invalidateContext();
+      }
     }
 
     // other info

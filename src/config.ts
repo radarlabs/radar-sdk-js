@@ -9,6 +9,8 @@ class Config {
   static options: RadarOptions;
   /** registered error callback, if any */
   static errorCallback: ((error: RadarError) => void) | null = null;
+  /** In-memory revision used by plugins to invalidate context-dependent state. */
+  private static contextRevision = 0;
 
   /** default option values applied during initialization */
   static defaultOptions = {
@@ -22,6 +24,7 @@ class Config {
   /** store SDK options (called by Radar.initialize) */
   public static setup(options: RadarOptions = {}) {
     Config.options = options;
+    Config.invalidateContext();
   }
 
   /** get the current SDK options */
@@ -33,6 +36,7 @@ class Config {
   public static clear() {
     Config.options = {};
     Config.errorCallback = null;
+    Config.invalidateContext();
   }
 
   /** register a callback invoked on SDK errors */
@@ -45,6 +49,16 @@ class Config {
     if (Config.errorCallback && error) {
       Config.errorCallback(error);
     }
+  }
+
+  /** @internal get the current SDK context revision. */
+  public static getContextRevision(): number {
+    return Config.contextRevision;
+  }
+
+  /** @internal invalidate state associated with an earlier SDK context. */
+  public static invalidateContext(): void {
+    Config.contextRevision += 1;
   }
 
   /** build standard Radar request headers (Authorization, Device-Type, SDK-Version).
