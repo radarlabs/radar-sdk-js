@@ -4,7 +4,11 @@
     <strong>Error:</strong> <span id="error-text">Something went wrong. Check the developer console for details.</span>
   </div>
 
-  <p>Use the Radar Verify app to verify the user's current location.</p>
+  <p>
+    Run an IP-only or precise location check. IP requests use precise location
+    when browser permission is already granted. Otherwise, they run without
+    requesting location permission.
+  </p>
 
   <div class="mt-5 mb-3 form-row">
     <label for="user-id" class="col-form-label" style="width: 128px;">User ID</label>
@@ -12,129 +16,318 @@
       <input type="text" class="form-control" id="user-id" value="test-user-id" style="width: 250px;">
     </div>
   </div>
-  <div class="mb-4 form-row">
-    <label for="skip-verify-app" class="col-form-label" style="width: 128px;">Skip Verify app</label>
+  <div class="mb-3 form-row">
+    <label for="verification-level" class="col-form-label" style="width: 128px;">
+      Verification level
+    </label>
     <div>
-      <select id="skip-verify-app" class="form-select" style="width: 250px;">
-        <option value="false" selected>false</option>
-        <option value="true">true</option>
+      <select id="verification-level" class="form-select" style="width: 250px;">
+        <option value="ip" selected>IP</option>
+        <option value="precise">Precise</option>
       </select>
     </div>
   </div>
 
-  <div>
-    <button id="track-verified" type="button" class="btn btn-primary" disabled>Call track verified</button>
+  <div class="mb-3 form-row">
+    <label for="reason" class="col-form-label" style="width: 128px;">Reason</label>
+    <div>
+      <input
+        type="text"
+        class="form-control"
+        id="reason"
+        value="demo"
+        style="width: 250px;"
+      >
+    </div>
+  </div>
+  <div class="mb-4 form-row">
+    <label for="skip-verify-app" class="col-form-label" style="width: 128px;">Skip Verify app</label>
+    <div>
+      <select id="skip-verify-app" class="form-select" style="width: 250px;">
+        <option value="false">false</option>
+        <option value="true" selected>true</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="d-flex gap-2">
+    <button id="track-verified" type="button" class="btn btn-primary" disabled>Run check</button>
+    <button id="step-up-precise" type="button" class="btn btn-secondary" disabled style="display: none;">
+      Continue with precise location
+    </button>
+  </div>
+
+  <div id="step-up-prompt" class="alert alert-info mt-3" role="status" style="display: none;">
+    This check requires precise verification. Continue to request a fresh
+    browser location. Your browser may ask for location permission.
   </div>
 
   <div id="loader" class="spinner-border text-primary mt-4" role="status" style="display: none;">
   </div>
 
   <div id="response-details" style="display: none;">
-    <h6 class="mt-4">Location</h6>
-    <div class="mt-2">
-      <pre><code id="location" class="code-sample language-json"></code></pre>
+    <h2 class="h5 mt-4">Check results</h2>
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Field</th>
+            <th scope="col">Initial check</th>
+            <th scope="col">Precise step-up</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Check ID</th>
+            <td data-result="initial" data-field="_id"></td>
+            <td data-result="precise" data-field="_id"></td>
+          </tr>
+          <tr>
+            <th scope="row">Verification level</th>
+            <td data-result="initial" data-field="verificationLevel"></td>
+            <td data-result="precise" data-field="verificationLevel"></td>
+          </tr>
+          <tr>
+            <th scope="row">Required verification level</th>
+            <td data-result="initial" data-field="requiredVerificationLevel"></td>
+            <td data-result="precise" data-field="requiredVerificationLevel"></td>
+          </tr>
+          <tr>
+            <th scope="row">Passed</th>
+            <td data-result="initial" data-field="passed"></td>
+            <td data-result="precise" data-field="passed"></td>
+          </tr>
+          <tr>
+            <th scope="row">Expires at</th>
+            <td data-result="initial" data-field="expiresAt"></td>
+            <td data-result="precise" data-field="expiresAt"></td>
+          </tr>
+          <tr>
+            <th scope="row">Expires in (seconds)</th>
+            <td data-result="initial" data-field="expiresIn"></td>
+            <td data-result="precise" data-field="expiresIn"></td>
+          </tr>
+        </tbody>
+      </table>
     </div>
-
-    <h6 class="mt-2">User</h6>
-    <div class="mt-2">
-      <pre><code id="user" class="code-sample language-json"></code></pre>
-    </div>
-
-    <h6 class="mt-2">Events</h6>
-    <div class="mt-2">
-      <pre><code id="events" class="code-sample language-json"></code></pre>
-    </div>
-
-    <h6 class="mt-4">Token</h6>
-    <div class="mt-2">
-      <pre style="white-space: pre-wrap"><code id="token" class="code-sample language-json"></code></pre>
-    </div>
-
-    <h6 class="mt-2">Expires at</h6>
-    <div class="mt-2">
-      <pre><code id="expires-at" class="code-sample language-json"></code></pre>
-    </div>
-
-    <h6 class="mt-2">Passed</h6>
-    <div class="mt-2">
-      <pre><code id="passed" class="code-sample language-json"></code></pre>
-    </div>
+    <h3 class="h6">Initial response</h3>
+    <pre style="white-space: pre-wrap"><code id="initial-response" class="code-sample language-json"></code></pre>
+    <h3 class="h6">Precise step-up response</h3>
+    <pre style="white-space: pre-wrap"><code id="precise-response" class="code-sample language-json"></code></pre>
   </div>
 
   <div class="mt-4">
-    <pre><code class="code-sample language-html">&lt;!DOCTYPE html&gt;
-&lt;html&gt;
-  &lt;head&gt;
-    &lt;meta charset="utf-8" /&gt;
-    &lt;meta name="viewport" content="initial-scale=1,maximum-scale=1,user-scalable=no" /&gt;
-  &lt;/head&gt;
+    <h2 class="h5">Example</h2>
+    <p>The SDK links the manual precise check to the initial IP check. Keep the same options and initialize once.</p>
+    <pre><code id="track-verified-example" class="code-sample language-javascript">Radar.initialize('&lt;RADAR_PUBLISHABLE_KEY&gt;');
 
-  &lt;body&gt;
-    &lt;script&gt;
-      $('#track-verified').click(() =&gt; {
-        Radar.initialize('&lt;RADAR_PUBLISHABLE_KEY&gt;');
+let pendingOptions = null;
+let checking = false;
 
-        Radar.trackVerified({ userId: 'test-user-id' })
-          .then(({ location, user, events, token, expiresAt, expiresIn, passed }) =&gt; {
-            console.log(location);
-            console.log(user);
-            console.log(events);
-            console.log(token);
-            console.log(expiresAt);
-            console.log(expiresIn);
-            console.log(passed);
-          });
-      });
-    &lt;/script&gt;
-  &lt;/body&gt;
-&lt;/html&gt;</code>
-    </pre>
+$('#track-verified').on('click', async () =&gt; {
+  if (checking) return;
+  checking = true;
+  pendingOptions = null;
+  $('#step-up-precise').hide();
+
+  try {
+    const options = {
+      userId: 'test-user-id',
+      reason: 'demo',
+      transactionId: crypto.randomUUID(),
+      skipVerifyApp: true,
+    };
+    const result = await Radar.fraud.trackVerified({
+      ...options,
+      verificationLevel: 'ip',
+    });
+    console.log('Initial check', result);
+
+    if (result.verificationLevel === 'ip' &amp;&amp;
+        result.requiredVerificationLevel === 'precise') {
+      pendingOptions = options;
+      $('#step-up-precise').show().prop('disabled', false);
+    }
+  } catch (error) {
+    console.error(error);
+  } finally {
+    checking = false;
+  }
+});
+
+// Only request precise location after the user clicks Continue.
+$('#step-up-precise').on('click', async () =&gt; {
+  if (checking || !pendingOptions) return;
+  checking = true;
+  const options = pendingOptions;
+  pendingOptions = null;
+  $('#step-up-precise').hide();
+
+  try {
+    const result = await Radar.fraud.trackVerified({
+      ...options,
+      verificationLevel: 'precise',
+    });
+    console.log('Precise step-up', result);
+  } catch (error) {
+    console.error(error);
+  } finally {
+    checking = false;
+  }
+});</code></pre>
   </div>
 </div>
 
 <script>
-  $('#publishableKey').on('change', () => {
-    const publishableKey = $('#publishableKey').val();
-    if (publishableKey) {
-      $('#track-verified').prop('disabled', false);
+  let initializedKey = null;
+  let pendingStepUpOptions = null;
+  let busy = false;
+
+  function getPublishableKey() {
+    return String($('#publishableKey').val() || '').trim();
+  }
+
+  function updateControls() {
+    const isIp = $('#verification-level').val() === 'ip';
+    const hasKey = Boolean(getPublishableKey());
+    const hasUserId = Boolean(String($('#user-id').val() || '').trim());
+    const hasStepUp = pendingStepUpOptions !== null;
+
+    if (isIp) {
+      $('#skip-verify-app').val('true');
+    }
+
+    $('#publishableKey, #user-id, #verification-level, #reason').prop('disabled', busy);
+    $('#skip-verify-app').prop('disabled', busy || isIp);
+    $('#track-verified').prop('disabled', busy || !hasKey || !hasUserId);
+
+    $('#step-up-precise')
+      .toggle(hasStepUp)
+      .prop('disabled', busy || !hasStepUp);
+
+    $('#step-up-prompt').toggle(hasStepUp);
+    $('#loader').toggle(busy);
+  }
+
+  function showError(error) {
+    console.error(error);
+
+    const message = error?.message || String(error);
+    $('#error-text').text(error?.status ? `${error.status}: ${message}` : message);
+    $('#error-alert').show();
+  }
+
+  function resetResponses() {
+    $('#response-details').hide();
+    $('[data-result], #initial-response, #precise-response').text('Not run');
+  }
+
+  function showResponse(slot, label, result) {
+    console.log(label, result);
+
+    $(`[data-result="${slot}"]`).each(function () {
+      const value = result[$(this).attr('data-field')];
+      const text = value === undefined || value === null
+        ? 'Not returned'
+        : value instanceof Date
+          ? value.toISOString()
+          : String(value);
+
+      $(this).text(text);
+    });
+
+    $(`#${slot}-response`).text(JSON.stringify(result, null, 2));
+    $('#response-details').show();
+  }
+
+  $('#publishableKey, #user-id, #verification-level, #reason, #skip-verify-app')
+    .on('input change', (event) => {
+      if (event.target.id === 'publishableKey') {
+        initializedKey = null;
+      }
+
+      pendingStepUpOptions = null;
+      $('#error-alert').hide();
+      resetResponses();
+      updateControls();
+    });
+
+  $('#track-verified').on('click', async () => {
+    const publishableKey = getPublishableKey();
+    const userId = String($('#user-id').val() || '').trim();
+
+    if (busy || !publishableKey || !userId) {
+      return;
+    }
+
+    pendingStepUpOptions = null;
+    busy = true;
+    $('#error-alert').hide();
+    resetResponses();
+    updateControls();
+
+    try {
+      if (initializedKey !== publishableKey) {
+        Radar.initialize(publishableKey, { debug: true });
+        initializedKey = publishableKey;
+      }
+
+      const verificationLevel = $('#verification-level').val();
+      const options = {
+        userId,
+        reason: String($('#reason').val() || '').trim() || undefined,
+        transactionId: crypto.randomUUID(),
+        skipVerifyApp:
+          verificationLevel === 'ip' || $('#skip-verify-app').val() === 'true',
+      };
+
+      const result = await Radar.fraud.trackVerified({
+        ...options,
+        verificationLevel,
+      });
+
+      showResponse('initial', 'Initial check', result);
+
+      if (
+        result.verificationLevel === 'ip' &&
+        result.requiredVerificationLevel === 'precise'
+      ) {
+        pendingStepUpOptions = options;
+      }
+    } catch (error) {
+      showError(error);
+    } finally {
+      busy = false;
+      updateControls();
     }
   });
 
-  $('#track-verified').click(() => {
+  $('#step-up-precise').on('click', async () => {
+    if (busy || pendingStepUpOptions === null) {
+      return;
+    }
+
+    const options = pendingStepUpOptions;
+    pendingStepUpOptions = null;
+    busy = true;
     $('#error-alert').hide();
-    $('#response-details').hide();
+    updateControls();
 
-    const publishableKey = $('#publishableKey').val();
-    Radar.initialize(publishableKey, { debug: true });
-
-    $('#loader').show();
-
-    const userId = $('#user-id').val();
-    const skipVerifyApp = $('#skip-verify-app').val() === 'true';
-
-    Radar.fraud.setExpectedJurisdiction('US', 'NY');
-    Radar.fraud.setExpectedAddress("111 5th Ave, NY");
-
-    Radar.trackVerified({ userId, skipVerifyApp })
-      .then(({ location, user, events, token, expiresAt, expiresIn, passed }) => {
-        console.log('TRACK RESPONSE', { location, user, events, token, expiresAt, expiresIn, passed });
-        $('#loader').hide();
-
-        $('#response-details').show();
-        $('#location').html(JSON.stringify(location, null, 2));
-        $('#user').html(JSON.stringify(user, null, 2));
-        $('#events').html(JSON.stringify(events, null, 2));
-        $('#token').html(token);
-        $('#expires-at').html(expiresAt);
-        $('#passed').html(passed ? 'true' : 'false');
-        hljs.highlightAll();
-      })
-      .catch((err) => {
-        console.error(err);
-        $('#loader').hide();
-        $('#error-alert').show();
-        $('#error-text').html(err.message);
+    try {
+      const result = await Radar.fraud.trackVerified({
+        ...options,
+        skipVerifyApp: true,
+        verificationLevel: 'precise',
       });
+
+      showResponse('precise', 'Precise step-up', result);
+    } catch (error) {
+      showError(error);
+    } finally {
+      busy = false;
+      updateControls();
+    }
   });
 
+  updateControls();
 </script>
