@@ -113,31 +113,26 @@ class Navigator {
    * @returns the current location authorization state
    */
   public static async getPermissionStatus(): Promise<LocationAuthorization> {
-    return new Promise((resolve) => {
-      let locationAuthorization: LocationAuthorization = 'NOT_DETERMINED';
-
-      if (!navigator || !navigator.permissions) {
-        return resolve(locationAuthorization);
+    try {
+      if (typeof navigator === 'undefined' || !navigator.permissions) {
+        return 'NOT_DETERMINED';
       }
 
-      void navigator.permissions.query({ name: 'geolocation' }).then((permissionsStatus) => {
-        switch (permissionsStatus.state) {
-          case 'granted':
-            locationAuthorization = 'GRANTED_FOREGROUND';
-            break;
-          case 'denied':
-            locationAuthorization = 'DENIED';
-            break;
-          case 'prompt':
-            locationAuthorization = 'NOT_DETERMINED';
-            break;
-          default:
-            break;
-        }
-
-        return resolve(locationAuthorization);
+      const permissionStatus = await navigator.permissions.query({
+        name: 'geolocation',
       });
-    });
+
+      switch (permissionStatus.state) {
+        case 'granted':
+          return 'GRANTED_FOREGROUND';
+        case 'denied':
+          return 'DENIED';
+        default:
+          return 'NOT_DETERMINED';
+      }
+    } catch {
+      return 'NOT_DETERMINED';
+    }
   }
 
   /** check whether the browser reports being online */
