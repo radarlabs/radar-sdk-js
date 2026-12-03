@@ -49,10 +49,16 @@ class TripsAPI {
       Logger.warn('tripOptions not set when calling "startTrip"');
     }
 
-    const userId = tripOptions.userId || Storage.getItem(Storage.USER_ID);
-    if (userId && userId !== Storage.getItem(Storage.USER_ID)) {
+    const previousUserId = Storage.getItem(Storage.USER_ID);
+    const userId = tripOptions.userId || previousUserId;
+
+    if (userId && userId !== previousUserId) {
       // set as userId for tracking if provided
       Storage.setItem(Storage.USER_ID, userId);
+
+      if (Storage.getItem(Storage.USER_ID) !== previousUserId) {
+        Config.invalidateContext();
+      }
     }
 
     const {
