@@ -7,6 +7,8 @@ import type { LocationAuthorization, NavigatorPosition } from './types';
 
 interface PositionOptionOverrides {
   desiredAccuracy?: string;
+  /** Bypass cached SDK coordinates and request a browser position with maximumAge: 0. */
+  forceFresh?: boolean;
 }
 
 const DEFAULT_POSITION_OPTIONS: PositionOptions = {
@@ -22,7 +24,7 @@ const useHighAccuracy = (desiredAccuracy?: string) => Boolean(desiredAccuracy ==
 class Navigator {
   /**
    * get the device's current position via the browser geolocation API
-   * @param overrides - optional accuracy overrides
+   * @param overrides - optional accuracy and cache overrides
    * @returns device coordinates with accuracy
    * @throws {RadarLocationError} if geolocation is unavailable or times out
    * @throws {RadarPermissionsError} if location permissions are denied
@@ -36,7 +38,7 @@ class Navigator {
       }
 
       // use cached location if available and options are set
-      if (options.cacheLocationMinutes) {
+      if (options.cacheLocationMinutes && !overrides.forceFresh) {
         try {
           const rawCachedLocation = Storage.getItem(Storage.CACHED_LOCATION);
           if (rawCachedLocation) {
@@ -68,6 +70,10 @@ class Navigator {
       // set options from overrides
       if (overrides.desiredAccuracy !== undefined) {
         positionOptions.enableHighAccuracy = useHighAccuracy(overrides.desiredAccuracy);
+      }
+
+      if (overrides.forceFresh) {
+        positionOptions.maximumAge = 0;
       }
 
       Logger.info(`Using geolocation options: ${JSON.stringify(positionOptions)}`);
