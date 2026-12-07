@@ -230,6 +230,19 @@ export interface RadarTrip {
   scheduledArrivalAt?: Date;
 }
 
+/**
+ * bot and AI agent detection result. `good` is a verified bot (e.g. a known AI agent), `bad` is high-confidence
+ * automation, `unknown` is bot-like activity that could not be confirmed, and `not_detected` means detection ran and
+ * found nothing. values are strings so ones added later are kept.
+ */
+export interface RadarFraudBot {
+  result: 'good' | 'bad' | 'unknown' | 'not_detected' | (string & {});
+  type?: 'ai_agent' | 'crawler' | 'browser_automation' | 'http_client' | 'botnet' | 'unknown' | (string & {});
+  confidence?: 'low' | 'medium' | 'high' | (string & {});
+  /** the verified bot's name, e.g. `ChatGPT-User`, when known */
+  name?: string;
+}
+
 /** fraud detection signals for a tracked user */
 export interface RadarFraud {
   passed: boolean;
@@ -240,6 +253,8 @@ export interface RadarFraud {
   compromised: boolean;
   jumped: boolean;
   sharing: boolean;
+  /** present when bot detection ran for the request */
+  bot?: RadarFraudBot;
 }
 
 /** a place chain (e.g. Starbucks, McDonald's) */
