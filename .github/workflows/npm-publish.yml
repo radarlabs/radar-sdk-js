@@ -12,6 +12,8 @@ jobs:
   publish:
     if: ${{ !github.event.release.prerelease }}
     runs-on: ubuntu-latest
+    outputs:
+      cdn_dests: ${{ steps.cdn.outputs.dests }}
     steps:
       - uses: actions/checkout@v6
 
@@ -37,34 +39,17 @@ jobs:
         if: startsWith(github.ref_name, 'v')
         run: echo "MAJOR_VERSION=${GITHUB_REF_NAME%%.*}" >> "$GITHUB_ENV"
 
-      - name: Upload core CDN for release tag
+      - name: Stage core CDN for release tag and latest major version
         if: startsWith(github.ref_name, 'v')
-        # Pin third-party action SHAs because this step receives AWS credentials.
-        uses: jakejarvis/s3-sync-action@7ed8b112447abb09f1da74f3466e4194fc7a6311
-        env:
-          AWS_S3_BUCKET: js.radar.com
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_REGION: 'us-east-1'
-          SOURCE_DIR: 'cdn/'
-          DEST_DIR: ${{ github.ref_name }} # release tag
-
-      - name: Upload core CDN for latest major version
-        if: startsWith(github.ref_name, 'v')
-        uses: jakejarvis/s3-sync-action@7ed8b112447abb09f1da74f3466e4194fc7a6311
-        env:
-          AWS_S3_BUCKET: js.radar.com
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_REGION: 'us-east-1'
-          SOURCE_DIR: 'cdn/'
-          DEST_DIR: ${{ env.MAJOR_VERSION }} # release latest major version
+        run: |
+          echo "CDN_SOURCE=cdn/" >> "$GITHUB_ENV"
+          echo "CDN_DESTS=$GITHUB_REF_NAME $MAJOR_VERSION" >> "$GITHUB_ENV"
 
       # plugins
       - name: Parse plugin release tag
         if: ${{ !startsWith(github.ref_name, 'v') }}
         run: |
-          TAG="${{ github.ref_name }}"
+          TAG="$GITHUB_REF_NAME"
           PLUGIN_NAME="${TAG%-v*}"
           PLUGIN_VERSION="${TAG#*-v}"
           MAJOR_VERSION="${PLUGIN_VERSION%%.*}"
@@ -83,27 +68,24 @@ jobs:
           node scripts/check-plugin-tag.cjs "${{ env.PLUGIN_NAME }}" "${{ env.PLUGIN_VERSION }}" stable
           npm publish -w "packages/${{ env.PLUGIN_NAME }}"
 
-      - name: Upload plugin CDN for release tag
+      - name: Stage plugin CDN for release tag and latest major version
         if: ${{ !startsWith(github.ref_name, 'v') }}
-        uses: jakejarvis/s3-sync-action@7ed8b112447abb09f1da74f3466e4194fc7a6311
-        env:
-          AWS_S3_BUCKET: js.radar.com
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_REGION: 'us-east-1'
-          SOURCE_DIR: packages/${{ env.PLUGIN_NAME }}/cdn/
-          DEST_DIR: ${{ env.PLUGIN_NAME }}/v${{ env.PLUGIN_VERSION }}
+        run: |
+          echo "CDN_SOURCE=packages/$PLUGIN_NAME/cdn/" >> "$GITHUB_ENV"
+          echo "CDN_DESTS=$PLUGIN_NAME/v$PLUGIN_VERSION $PLUGIN_NAME/$MAJOR_VERSION" >> "$GITHUB_ENV"
 
-      - name: Upload plugin CDN for latest major version
-        if: ${{ !startsWith(github.ref_name, 'v') }}
-        uses: jakejarvis/s3-sync-action@7ed8b112447abb09f1da74f3466e4194fc7a6311
-        env:
-          AWS_S3_BUCKET: js.radar.com
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_REGION: 'us-east-1'
-          SOURCE_DIR: packages/${{ env.PLUGIN_NAME }}/cdn/
-          DEST_DIR: ${{ env.PLUGIN_NAME }}/${{ env.MAJOR_VERSION }}
+      # The upload-cdn job publishes these files. This job runs npm install
+      # scripts, so it gets no AWS credentials.
+      - name: Hand CDN files to the upload job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cdn
+          path: ${{ env.CDN_SOURCE }}
+          if-no-files-found: error
+
+      - name: Report CDN destinations
+        id: cdn
+        run: echo "dests=$CDN_DESTS" >> "$GITHUB_OUTPUT"
 
   deploy-docs:
     if: ${{ !github.event.release.prerelease && startsWith(github.ref_name, 'v') }}
@@ -134,6 +116,8 @@ jobs:
   publish-beta:
     if: ${{ github.event.release.prerelease }}
     runs-on: ubuntu-latest
+    outputs:
+      cdn_dests: ${{ steps.cdn.outputs.dests }}
     steps:
       - uses: actions/checkout@v6
 
@@ -155,22 +139,17 @@ jobs:
           npm run check-beta-tag
           npm publish --tag beta
 
-      - name: Upload core CDN for release tag
+      - name: Stage core CDN for release tag
         if: startsWith(github.ref_name, 'v')
-        uses: jakejarvis/s3-sync-action@7ed8b112447abb09f1da74f3466e4194fc7a6311
-        env:
-          AWS_S3_BUCKET: js.radar.com
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_REGION: 'us-east-1'
-          SOURCE_DIR: 'cdn/'
-          DEST_DIR: ${{ github.ref_name }} # release tag
+        run: |
+          echo "CDN_SOURCE=cdn/" >> "$GITHUB_ENV"
+          echo "CDN_DESTS=$GITHUB_REF_NAME" >> "$GITHUB_ENV"
 
       # plugins
       - name: Parse plugin release tag
         if: ${{ !startsWith(github.ref_name, 'v') }}
         run: |
-          TAG="${{ github.ref_name }}"
+          TAG="$GITHUB_REF_NAME"
           PLUGIN_NAME="${TAG%-v*}"
           PLUGIN_VERSION="${TAG#*-v}"
           MAJOR_VERSION="${PLUGIN_VERSION%%.*}"
@@ -188,13 +167,65 @@ jobs:
           node scripts/check-plugin-tag.cjs "${{ env.PLUGIN_NAME }}" "${{ env.PLUGIN_VERSION }}" beta
           npm publish -w "packages/${{ env.PLUGIN_NAME }}" --tag beta
 
-      - name: Upload plugin CDN for release tag
+      - name: Stage plugin CDN for release tag
         if: ${{ !startsWith(github.ref_name, 'v') }}
-        uses: jakejarvis/s3-sync-action@7ed8b112447abb09f1da74f3466e4194fc7a6311
-        env:
-          AWS_S3_BUCKET: js.radar.com
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_REGION: 'us-east-1'
-          SOURCE_DIR: packages/${{ env.PLUGIN_NAME }}/cdn/
-          DEST_DIR: ${{ env.PLUGIN_NAME }}/v${{ env.PLUGIN_VERSION }}
+        run: |
+          echo "CDN_SOURCE=packages/$PLUGIN_NAME/cdn/" >> "$GITHUB_ENV"
+          echo "CDN_DESTS=$PLUGIN_NAME/v$PLUGIN_VERSION" >> "$GITHUB_ENV"
+
+      - name: Hand CDN files to the upload job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cdn
+          path: ${{ env.CDN_SOURCE }}
+          if-no-files-found: error
+
+      - name: Report CDN destinations
+        id: cdn
+        run: echo "dests=$CDN_DESTS" >> "$GITHUB_OUTPUT"
+
+  # Uploads the files a publish job built to js.radar.com, which customer sites
+  # load. It is the only job with AWS access, and it runs no repository code.
+  # The role trusts this environment on a release tag only, so a pull request or
+  # branch push cannot assume it.
+  upload-cdn:
+    needs: [publish, publish-beta]
+    # One publish job runs per release and the other is skipped.
+    if: ${{ !cancelled() && (needs.publish.result == 'success' || needs.publish-beta.result == 'success') }}
+    runs-on: ubuntu-latest
+    environment: cdn-release
+    permissions:
+      id-token: write
+    env:
+      CDN_DESTS: ${{ needs.publish.outputs.cdn_dests || needs.publish-beta.outputs.cdn_dests }}
+    steps:
+      # Pin action SHAs because this job receives AWS credentials.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cdn
+          path: cdn
+
+      # The destinations derive from the tag name. Reject anything that is not
+      # a version folder before it reaches the bucket.
+      - name: Check CDN destinations
+        run: |
+          [ -n "$CDN_DESTS" ] || { echo "::error::No CDN destinations"; exit 1; }
+          for dest in $CDN_DESTS; do
+            if [[ ! "$dest" =~ ^((maps|autocomplete)/)?v?[0-9][0-9A-Za-z.-]*$ ]]; then
+              echo "::error::Unexpected CDN destination: $dest"
+              exit 1
+            fi
+          done
+
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          # Set on the cdn-release environment, so only this job can read it.
+          role-to-assume: ${{ secrets.CDN_PUBLISH_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+
+      - name: Upload CDN files
+        run: |
+          for dest in $CDN_DESTS; do
+            aws s3 cp cdn/ "s3://js.radar.com/$dest/" --recursive --no-progress
+          done
