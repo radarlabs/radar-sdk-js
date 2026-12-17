@@ -240,11 +240,15 @@ describe('location permissions lifecycle', () => {
       await flush();
       const dialog = document.querySelector('dialog')!;
       expect(dialog.textContent).toContain('Chrome on Android');
+      const heading = () => dialog.querySelector('section[aria-hidden="false"] h3')?.textContent;
+      expect(heading()).toBe('Turn on your device’s location');
       expect(dialog.querySelectorAll('section[aria-hidden="false"] ol')).toHaveLength(1);
       expect(dialog.querySelector('section[aria-hidden="false"] ol')?.textContent).toMatch(/Use location/i);
       button('Next').click();
+      expect(heading()).toBe('Allow Chrome to use your location');
       expect(dialog.querySelector('section[aria-hidden="false"] ol')?.textContent).toContain('Chrome');
       button('Next').click();
+      expect(heading()).toBe('Allow this website to use your location');
       expect(dialog.querySelector('section[aria-hidden="false"] ol')?.textContent).toMatch(/Site settings/i);
       button('Dismiss').click();
       await expect(result).resolves.toBe(false);

@@ -126,8 +126,11 @@ dialog.radar-permissions::backdrop {
   list-style: none;
 }
 
-.radar-track li:first-child {
-  font-weight: 600;
+.radar-track h3 {
+  margin: 0 12px 8px;
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.3;
 }
 
 .radar-permissions .radar-dots {
@@ -315,6 +318,29 @@ dialog.radar-permissions::backdrop {
   .radar-track img,
   .radar-track .radar-settings {
     margin-block: 12px;
+  }
+
+  .radar-track .radar-settings {
+    height: 106px;
+    grid-template-rows: 1fr 1.5fr;
+    padding-bottom: 34px;
+  }
+
+  .radar-settings > div:nth-child(n + 3) {
+    display: none;
+  }
+
+  .radar-track .radar-settings::after {
+    bottom: 4px;
+  }
+
+  .radar-track h3 {
+    font-size: 1rem;
+  }
+
+  .radar-track ol {
+    font-size: 0.875rem;
+    line-height: 1.35;
   }
 
   .radar-permissions .radar-dots {

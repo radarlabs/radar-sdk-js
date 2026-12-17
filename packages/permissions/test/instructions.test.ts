@@ -23,22 +23,41 @@ describe('permission instructions', () => {
   );
 
   it.each([
-    ['ios', 'safari', /Safari Websites/i, /Website Settings/i],
-    ['ios', 'chrome', /Chrome/, /Try again/i],
-    ['android', 'chrome', /Chrome/, /Site settings/i],
-    ['android', 'samsung', /Samsung Internet/, /Site permissions/i],
-    ['android', 'firefox', /Firefox/, /Site permissions/i],
-    ['macos', 'safari', /Safari/, /Websites/i],
-    ['macos', 'chrome', /Chrome/, /address bar/i],
-    ['macos', 'edge', /Edge/, /site permissions/i],
-    ['macos', 'firefox', /Firefox/, /Privacy & Security/i],
-    ['windows', 'chrome', /desktop apps/i, /address bar/i],
-    ['windows', 'edge', /desktop apps/i, /site permissions/i],
-    ['windows', 'firefox', /desktop apps/i, /Privacy & Security/i],
+    ['ios', 'safari', /Safari Websites/, /Page Menu → Website Settings.*Location.*Allow/],
+    ['ios', 'chrome', /Chrome.*While Using the App/, /Chrome.*Try again.*Allow/],
+    ['android', 'chrome', /App location permissions.*Chrome/, /Site settings → Location.*Not allowed/],
+    [
+      'android',
+      'samsung',
+      /App location permissions.*Samsung Internet/,
+      /Sites and downloads → Site permissions.*Location/,
+    ],
+    [
+      'android',
+      'firefox',
+      /App location permissions.*Firefox/,
+      /Site settings → Location.*Ask to allow.*Exceptions.*Location.*Try again/,
+    ],
+    ['macos', 'safari', /Safari/, /Websites → Location.*Allow/],
+    ['macos', 'chrome', /Chrome/, /address bar.*Site settings.*Location to Allow/],
+    ['macos', 'edge', /Edge/, /Permissions for this site.*Location to Allow/],
+    ['macos', 'firefox', /Firefox/, /Privacy & Security → Permissions.*Location.*save changes/],
+    ['windows', 'chrome', /Let apps access your location/, /address bar.*Site settings.*Location to Allow/],
+    ['windows', 'edge', /Let apps access your location/, /Permissions for this site.*Location to Allow/],
+    ['windows', 'firefox', /Let apps access your location/, /Privacy & Security → Permissions.*Location.*save changes/],
   ] as const)('selects %s / %s guidance', (os, browser, app, site) => {
     const steps = getInstructions({ os, browser });
     expect(steps[1]?.instructions.join(' ')).toMatch(app);
     expect(steps[2]?.instructions.join(' ')).toMatch(site);
+  });
+
+  it.each([
+    ['ios', /Settings → Privacy & Security → Location Services/],
+    ['android', /Android Settings → Location.*Use location/],
+    ['macos', /System Settings → Privacy & Security → Location Services/],
+    ['windows', /Privacy & security → Location.*Windows 10.*Privacy → Location/],
+  ] as const)('identifies the device setting for %s', (os, path) => {
+    expect(getInstructions({ os, browser: 'unknown' })[0]?.instructions.join(' ')).toMatch(path);
   });
 
   it('keeps device guidance when an embedded browser cannot be identified', () => {

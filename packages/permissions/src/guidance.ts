@@ -46,7 +46,9 @@ export function showGuidance(request: AbortSignal, onRetry: () => void, onDismis
     const slide = document.createElement('section');
     const label = `Step ${i + 1} of ${steps.length}: ${step.title}`;
     slide.setAttribute('aria-label', label);
-    slide.append(illustration(step, environment));
+    const heading = document.createElement('h3');
+    heading.textContent = step.title;
+    slide.append(illustration(step, environment), heading);
     const caption = document.createElement('ol');
     for (const instruction of step.instructions) {
       const item = document.createElement('li');

@@ -15,14 +15,19 @@ export function illustration(step: PermissionStep, { browser, os }: Environment)
   const name = browser === 'unknown' ? 'Browser' : browserNames[browser];
   const mobile = os === 'ios' || os === 'android';
   const location = os === 'android' ? 'Location' : 'Location Services';
+  const app = os === 'ios' && browser === 'safari' ? 'Safari Websites' : name;
   const labels = {
     device: [os === 'android' ? 'Settings' : 'Privacy & Security', location, 'Contacts', 'Camera'],
-    browser: [
-      location,
-      os === 'windows' ? 'Desktop apps' : os === 'ios' && browser === 'safari' ? 'Safari Websites' : name,
-      'Maps',
-      'Weather',
-    ],
+    browser:
+      os === 'windows'
+        ? ['Location', 'Let apps access your location']
+        : mobile
+          ? [
+              `${app} · Location`,
+              os === 'android' ? 'Allow only while using the app' : 'While Using the App',
+              os === 'android' ? 'Ask every time' : 'Never',
+            ]
+          : [location, app, 'Maps', 'Weather'],
     website: ['Website permissions', 'Location', 'Camera', 'Microphone'],
   };
   const [title, ...rows] = labels[step.category];
@@ -38,6 +43,7 @@ export function illustration(step: PermissionStep, { browser, os }: Environment)
     if (i === 0) {
       const value = document.createElement('span');
       if (step.category === 'website') value.textContent = 'Allow';
+      if (step.category === 'browser' && mobile) value.textContent = '✓';
       row.append(value);
     }
     panel.append(row);

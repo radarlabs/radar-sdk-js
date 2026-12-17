@@ -18,9 +18,12 @@ export const browserNames: Record<Browser, string> = {
 
 const deviceSteps: Record<OperatingSystem, readonly string[]> = {
   ios: ['Open Settings → Privacy & Security → Location Services.', 'Turn on Location Services.'],
-  android: ['Open Settings → Location.', 'Turn on Use location.'],
-  macos: ['Open System Settings → Privacy & Security → Location Services.', 'Turn on Location Services.'],
-  windows: ['Open Settings → Privacy & security → Location.', 'Turn on Location services.'],
+  android: ['Open Android Settings → Location.', 'Turn on Use location.'],
+  macos: ['Open Apple menu → System Settings → Privacy & Security → Location Services.', 'Turn on Location Services.'],
+  windows: [
+    'Open Start → Settings → Privacy & security → Location.',
+    'Turn on Location services. On Windows 10, look under Privacy → Location.',
+  ],
   unknown: ['Open your device’s privacy settings.', 'Turn on location services.'],
 };
 
@@ -29,15 +32,21 @@ function browserSteps({ os, browser }: Environment): string[] {
   switch (os) {
     case 'ios':
       return [
-        `In Location Services, tap ${browser === 'safari' ? 'Safari Websites' : name}.`,
-        'Allow location access while using the app.',
+        `In Settings → Privacy & Security → Location Services, tap ${browser === 'safari' ? 'Safari Websites' : name}.`,
+        'Choose While Using the App.',
       ];
     case 'android':
-      return [`Open Settings → Apps → ${name} → Permissions → Location.`, 'Choose Allow only while using the app.'];
+      return [
+        `In Android Settings → Location → App location permissions, tap ${name}.`,
+        'Choose Allow only while using the app.',
+      ];
     case 'macos':
-      return [`In Location Services, turn on access for ${name} if listed.`];
+      return [`In System Settings → Privacy & Security → Location Services, turn on ${name} if listed.`];
     case 'windows':
-      return ['In Location settings, check that desktop apps can access your location.'];
+      return [
+        'In Windows Location settings, turn on Let apps access your location.',
+        'Desktop apps share this setting. You may not see a separate browser switch.',
+      ];
     case 'unknown':
       return [`In your device’s app permissions, allow ${name} to use your location.`];
   }
@@ -45,23 +54,23 @@ function browserSteps({ os, browser }: Environment): string[] {
 
 const desktopSites = {
   chrome: [
-    'Click the site controls icon beside the address bar.',
-    'Allow Location for this site. If it is missing, open Site settings and look for Location.',
+    'In Chrome’s address bar, click the icon to the left of the web address.',
+    'Open Site settings and set Location to Allow.',
   ],
   edge: [
-    'Open Edge Settings → Privacy, search, and services → Site permissions → All permissions → Location.',
-    'Remove this site from the blocked list. Return here, select Try again and allow the request.',
+    'In Edge, click the icon next to the web address.',
+    'Choose Permissions for this site and set Location to Allow.',
   ],
   firefox: [
-    'Open Firefox Settings → Privacy & Security → Permissions.',
-    'Next to Location, select Settings. Remove this website from the blocked list and save changes.',
-    'Return here, select Try again and allow the request.',
+    'In Firefox, open Settings → Privacy & Security → Permissions.',
+    'Click Settings next to Location. Set this site to Allow and save changes.',
+    'If the site is missing, check whether new location requests are blocked.',
   ],
 };
 
 const siteSteps: Record<OperatingSystem, Partial<Record<Browser, readonly string[]>>> = {
   ios: {
-    safari: ['Open the Page Menu in Safari and choose Website Settings.', 'Set Location to Allow for this website.'],
+    safari: ['In Safari, open this site’s Page Menu → Website Settings.', 'Tap Location and choose Allow.'],
     chrome: [
       'Return to this page in Chrome and tap Try again.',
       'If Chrome asks to share your location with this site, tap Allow.',
@@ -69,21 +78,22 @@ const siteSteps: Record<OperatingSystem, Partial<Record<Browser, readonly string
   },
   android: {
     chrome: [
-      'Open the Chrome menu → Settings → Site settings → Location.',
-      'Find this website under blocked sites and allow location access.',
+      'In Chrome, open ⋮ → Settings → Site settings → Location.',
+      'Allow sites to ask. If this site is under Not allowed, open its options and allow location access.',
     ],
     samsung: [
-      'In Samsung Internet settings, look for Site permissions under Sites and downloads.',
-      'Open Location and allow this website.',
+      'In Samsung Internet, open Menu → Settings → Sites and downloads → Site permissions.',
+      'Tap Location and turn on access for this site.',
     ],
     firefox: [
-      'In Firefox settings, open Site permissions and check that Location can ask for access.',
-      'If this site is blocked, clear its location permission. Return here, tap Try again and allow the request.',
+      'In Firefox, open Settings → Site settings → Location. Choose Ask to allow.',
+      'If blocked, go back to Site settings → Exceptions → this site → Location. Clear that permission.',
+      'Tap Try again here, then Allow.',
     ],
   },
   macos: {
     ...desktopSites,
-    safari: ['Open Safari → Settings → Websites → Location.', 'Find this website and choose Allow.'],
+    safari: ['Open Safari → Settings → Websites → Location.', 'Choose Allow next to this website.'],
   },
   windows: desktopSites,
   unknown: {},
@@ -100,8 +110,12 @@ export function getInstructions(environment: Environment): PermissionStep[] {
   ];
 
   return [
-    { category: 'device', title: 'Turn on device location', instructions: deviceSteps[os] },
-    { category: 'browser', title: `Allow ${name} to use location`, instructions: browserSteps(environment) },
-    { category: 'website', title: 'Allow location for this website', instructions: website },
+    { category: 'device', title: 'Turn on your device’s location', instructions: deviceSteps[os] },
+    {
+      category: 'browser',
+      title: os === 'windows' ? 'Allow apps to access your location' : `Allow ${name} to use your location`,
+      instructions: browserSteps(environment),
+    },
+    { category: 'website', title: 'Allow this website to use your location', instructions: website },
   ];
 }
