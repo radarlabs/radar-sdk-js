@@ -23,6 +23,7 @@ import type { RadarError } from './errors';
 import type { RadarPlugin, RadarPluginContext, RadarStatic } from './plugin';
 import type {
   Location,
+  LocationAuthorization,
   NavigatorPosition,
   RadarAutocompleteParams,
   RadarAutocompleteResponse,
@@ -231,6 +232,15 @@ class Radar {
   /** get the device's current location using the browser geolocation API */
   public static getLocation(): Promise<NavigatorPosition> {
     return Navigator.getCurrentPosition();
+  }
+
+  /**
+   * get the current location permission status without prompting the user
+   * @returns GRANTED_FOREGROUND, DENIED, or NOT_DETERMINED
+   * if the permission status cannot be determined
+   */
+  public static getLocationPermissionsStatus(): Promise<LocationAuthorization> {
+    return Navigator.getPermissionStatus();
   }
 
   /** track the user's current location once, returning location context and events */
