@@ -23,8 +23,9 @@ fs.watch(path.join(__dirname, '../src'), { recursive: true }, (event, filename) 
   build.on('exit', () => console.log('Done.'));
 });
 
+const permissionsHtml = fs.readFileSync(path.join(__dirname, 'permissions.html'), 'utf8');
 app.get('/location-permissions', (req, res) => {
-  res.sendFile(path.join(__dirname, 'permissions.html'));
+  res.send(permissionsHtml);
 });
 
 // setup handlebars engine
