@@ -62,10 +62,6 @@
         white-space: pre-wrap;
       }
 
-      #host {
-        margin-top: 24px;
-      }
-
       [hidden] {
         display: none !important;
       }
@@ -131,23 +127,11 @@
         </select>
       </label>
 
-      <label>
-        Presentation
-
-        <select id="layout">
-          <option value="modal">Modal</option>
-          <option value="embedded">Embedded</option>
-        </select>
-      </label>
-
       <button id="run" type="button">Request location permissions</button>
-      <button id="hide" type="button" hidden>Hide permissions</button>
     </div>
 
     <h2>Result</h2>
     <div id="result" role="status">Ready</div>
-
-    <div id="host"></div>
 
     <script src="/static/permissions.js"></script>
   </body>

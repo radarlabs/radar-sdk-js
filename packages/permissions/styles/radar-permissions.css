@@ -1,91 +1,326 @@
-.radar-permissions {
+dialog.radar-permissions {
   box-sizing: border-box;
-  inline-size: 100%;
-  padding: clamp(1rem, 4vw, 1.5rem);
-  border: 1px solid #d5dbe4;
-  border-radius: 0.75rem;
-  background: #fff;
-  color: #182233;
+  width: min(780px, 100% - 32px);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 46px 40px 26px;
+  border: 0;
+  border-radius: 10px;
+  background: white;
+  color: #252934;
   font:
     1rem/1.5 system-ui,
     sans-serif;
-  text-align: start;
-  overflow-wrap: anywhere;
-}
-
-dialog.radar-permissions {
-  margin: auto;
-  max-inline-size: min(32rem, 100% - 2rem);
-  max-block-size: calc(100vh - 2rem);
-  max-block-size: calc(100dvh - 2rem);
+  text-align: center;
   overflow: auto;
+  overflow-wrap: anywhere;
   overscroll-behavior: contain;
 }
 
 dialog.radar-permissions::backdrop {
-  background: rgb(12 22 38 / 50%);
+  background: rgb(18 36 54 / 77%);
+  backdrop-filter: blur(4px);
 }
 
 .radar-permissions h2 {
   margin: 0;
-  font-size: 1.375rem;
+  font-size: 1.5rem;
   line-height: 1.3;
+  font-weight: 650;
+  outline: none;
 }
 
 .radar-permissions p {
-  margin: 0.25rem 0 0;
-  color: #48576c;
-}
-
-.radar-permissions h3 {
-  margin: 1.25rem 0 0.25rem;
-  font-size: 1rem;
-}
-
-.radar-permissions ol {
-  margin: 0;
-  padding-inline-start: 1.5rem;
-  list-style: decimal;
-}
-
-.radar-permissions [role='status']:not(:empty) {
-  margin-top: 1rem;
-  font-weight: 500;
-}
-
-.radar-permissions-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 1.25rem;
+  margin: 6px 0 0;
+  color: #505765;
 }
 
 .radar-permissions button {
-  flex: 1 1 8rem;
-  min-block-size: 44px;
-  padding: 0.625rem 1rem;
-  border: 1px solid #a2adbb;
-  border-radius: 0.5rem;
-  background: white;
-  color: inherit;
-  font: inherit;
-  font-weight: 600;
+  display: inline-grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  min-height: 44px;
+  color: #0867da;
   cursor: pointer;
-}
-
-.radar-permissions button:first-child {
-  border-color: #154fc0;
-  background: #154fc0;
-  color: white;
-}
-
-.radar-permissions button[aria-disabled='true'] {
-  background: #52647d;
-  border-color: #52647d;
-  cursor: wait;
+  font: inherit;
 }
 
 .radar-permissions button:focus-visible {
-  outline: 3px solid #154fc0;
-  outline-offset: 3px;
+  outline: 2px solid #0867da;
+  outline-offset: 1px;
+}
+
+.radar-permissions .radar-permissions-close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 44px;
+  color: #45505a;
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.radar-permissions .radar-carousel {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  direction: ltr;
+}
+
+.radar-carousel > button::before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(135deg);
+}
+
+.radar-carousel > button:last-child::before {
+  transform: rotate(-45deg);
+}
+
+.radar-permissions button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.radar-permissions .radar-track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.radar-track::-webkit-scrollbar {
+  display: none;
+}
+
+.radar-track section {
+  flex: 0 0 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.radar-track img,
+.radar-track .radar-settings {
+  display: block;
+  box-sizing: border-box;
+  width: min(84%, 480px);
+  height: clamp(190px, 32vh, 282px);
+  margin: 36px auto 28px;
+  object-fit: contain;
+}
+
+.radar-track ol {
+  margin: 0 auto;
+  padding: 0;
+  max-width: 34rem;
+  list-style: none;
+}
+
+.radar-track li:first-child {
+  font-weight: 600;
+}
+
+.radar-permissions .radar-dots {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+.radar-dots button {
+  width: 32px;
+}
+
+.radar-dots button::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #c9ced6;
+}
+
+.radar-dots button[aria-current='true']::before {
+  background: currentColor;
+}
+
+.radar-permissions .radar-retry {
+  font-weight: 600;
+  padding: 0 16px;
+}
+
+.radar-retry:hover {
+  text-decoration: underline;
+}
+
+.radar-retry[aria-disabled='true'] {
+  cursor: wait;
+  color: #505765;
+}
+
+.radar-permissions .radar-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Decorative settings sketch. A supplied illustration replaces this entire panel. */
+.radar-track .radar-settings {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr repeat(3, 1.15fr);
+  padding: 0 5% 4%;
+  text-align: left;
+  background: #f7f8fb;
+  border: 1px solid #e0e4ea;
+  border-radius: 14px;
+  box-shadow: 0 8px 28px #1c355321;
+  font-size: 0.9375rem;
+  color: #737e90;
+}
+
+.radar-track .radar-settings::after {
+  content: 'Placeholder';
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgb(26 39 61 / 85%);
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.radar-settings > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 5%;
+  background: white;
+  border-bottom: 1px solid #eff1f5;
+}
+
+.radar-settings > div:first-child {
+  background: transparent;
+  border: 0;
+  color: #343d50;
+  font-weight: 600;
+  justify-content: center;
+}
+
+.radar-settings > div:nth-child(2) {
+  box-shadow: inset 0 0 0 2px #488aea;
+  background: #edf5ff;
+  color: #192f52;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.radar-settings > div:not(:first-child)::before {
+  content: '';
+  flex: 0 0 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: #d9dee8;
+}
+
+.radar-settings > div:nth-child(2)::before {
+  background: #2176ee;
+  clip-path: polygon(0 46%, 100% 0, 54% 100%, 46% 56%);
+}
+
+.radar-settings span {
+  margin-left: auto;
+  color: #1259b2;
+}
+
+.radar-settings span:empty {
+  flex: 0 0 38px;
+  height: 23px;
+  border-radius: 20px;
+  background: #25b875;
+}
+
+.radar-settings span:empty::after {
+  content: '';
+  display: block;
+  margin: 3px 0 0 18px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: white;
+}
+
+.radar-track .radar-settings-mobile {
+  max-width: 340px;
+}
+
+@media (max-width: 600px) {
+  dialog.radar-permissions {
+    padding: 42px 0 16px;
+    width: calc(100% - 24px);
+    font-size: 0.9375rem;
+  }
+
+  .radar-permissions h2 {
+    font-size: 1.25rem;
+    padding: 0 16px;
+  }
+
+  .radar-permissions p,
+  .radar-track ol {
+    padding: 0 18px;
+  }
+
+  .radar-permissions .radar-carousel {
+    display: block;
+  }
+
+  .radar-carousel > button {
+    display: none;
+  }
+
+  .radar-dots button {
+    width: 44px;
+  }
+
+  .radar-track .radar-settings {
+    font-size: 0.8125rem;
+    padding: 0 3% 4%;
+  }
+
+  .radar-track img,
+  .radar-track .radar-settings {
+    margin: 24px auto;
+    height: clamp(164px, 25vh, 224px);
+  }
+}
+
+@media (max-width: 600px) and (max-height: 650px) {
+  .radar-track img,
+  .radar-track .radar-settings {
+    margin-block: 12px;
+  }
+
+  .radar-permissions .radar-dots {
+    margin-top: 4px;
+  }
+
+  dialog.radar-permissions {
+    padding-bottom: 4px;
+  }
 }

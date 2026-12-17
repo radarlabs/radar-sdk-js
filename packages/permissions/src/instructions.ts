@@ -4,6 +4,7 @@ export interface PermissionStep {
   category: 'device' | 'browser' | 'website';
   title: string;
   instructions: readonly string[];
+  image?: { src: string; alt: string };
 }
 
 export const browserNames: Record<Browser, string> = {

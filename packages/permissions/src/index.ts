@@ -2,10 +2,7 @@ import '../styles/radar-permissions.css';
 import PermissionsUI from './permissions';
 import version from './version';
 
-import type { RadarLocationPermissionsOptions } from './types';
 import type { RadarPlugin } from 'radar-sdk-js';
-
-export type * from './types';
 
 declare module 'radar-sdk-js' {
   interface RadarUI {
@@ -14,7 +11,7 @@ declare module 'radar-sdk-js' {
      * restoring access when permissions are denied.
      * @returns true when granted or false when dismissed
      */
-    requestLocationPermissions(options?: RadarLocationPermissionsOptions): Promise<boolean>;
+    requestLocationPermissions(): Promise<boolean>;
 
     /** Dismiss the active location permissions UI. */
     hideLocationPermissions(): void;
@@ -37,7 +34,7 @@ export function createPermissionsPlugin(): RadarPlugin {
 
       ctx.Radar.ui = {
         ...ctx.Radar.ui,
-        requestLocationPermissions: (options) => permissions.request(options),
+        requestLocationPermissions: () => permissions.request(),
         hideLocationPermissions: () => permissions.hide(),
       };
     },

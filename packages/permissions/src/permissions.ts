@@ -1,7 +1,6 @@
 import { showGuidance } from './guidance';
 import { requestAccess } from './requestAccess';
 
-import type { RadarLocationPermissionsOptions } from './types';
 import type { RadarPluginContext } from 'radar-sdk-js';
 
 class PermissionsUI {
@@ -12,12 +11,12 @@ class PermissionsUI {
     this.ctx = ctx;
   }
 
-  /** Concurrent callers share the first caller's container and result. */
-  public request(options: RadarLocationPermissionsOptions = {}): Promise<boolean> {
+  /** Concurrent callers share one modal and result. */
+  public request(): Promise<boolean> {
     if (this.active) return this.active.result;
 
     const controller = new AbortController();
-    const result = this.run(options, controller.signal).finally(() => {
+    const result = this.run(controller.signal).finally(() => {
       if (this.active?.controller === controller) this.active = undefined;
       controller.abort();
     });
@@ -31,7 +30,7 @@ class PermissionsUI {
     active?.controller.abort();
   }
 
-  private run(options: RadarLocationPermissionsOptions, signal: AbortSignal): Promise<boolean> {
+  private run(signal: AbortSignal): Promise<boolean> {
     return new Promise((resolve, reject) => {
       const nav = this.ctx.Navigator;
       let guidance: ReturnType<typeof showGuidance> | undefined;
@@ -61,7 +60,7 @@ class PermissionsUI {
           } else if (guidance) {
             guidance.setChecking(false);
           } else {
-            guidance = showGuidance(options.container, signal, attempt, () => resolve(false));
+            guidance = showGuidance(signal, attempt, () => resolve(false));
 
             window.addEventListener('focus', recheck, { signal });
             document.addEventListener('visibilitychange', recheck, { signal });

@@ -2,6 +2,7 @@ import Radar from 'radar-sdk-js';
 
 import Navigator from '../../../src/navigator';
 import { createPermissionsPlugin } from '../src';
+import * as instructions from '../src/instructions';
 
 Radar.registerPlugin(createPermissionsPlugin());
 
@@ -12,9 +13,29 @@ describe('location permissions lifecycle', () => {
   const query = jest.spyOn(navigator.permissions, 'query');
   const locate = jest.spyOn(Navigator, 'getCurrentPosition');
   let status: PermissionStatus;
-  let host: HTMLElement;
+  const originalShow = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal');
+  const originalClose = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'close');
+  beforeAll(() => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.open = false;
+    };
+  });
+  afterAll(() => {
+    for (const [key, descriptor] of [
+      ['showModal', originalShow],
+      ['close', originalClose],
+    ] as const) {
+      if (descriptor) Object.defineProperty(HTMLDialogElement.prototype, key, descriptor);
+      else Reflect.deleteProperty(HTMLDialogElement.prototype, key);
+    }
+  });
   const button = (label: string) => {
-    const target = Array.from(document.querySelectorAll('button')).find((el) => el.textContent === label);
+    const target = Array.from(document.querySelectorAll('button')).find(
+      (el) => (el.getAttribute('aria-label') ?? el.textContent) === label,
+    );
     if (!target) throw new Error('Missing button: ' + label);
     return target;
   };
@@ -23,10 +44,6 @@ describe('location permissions lifecycle', () => {
     status = Object.assign(new EventTarget(), { state: 'denied' }) as PermissionStatus;
     query.mockReset().mockResolvedValue(status);
     locate.mockReset().mockResolvedValue(position);
-    host = document.createElement('section');
-    host.id = 'permissions';
-    host.textContent = 'Existing content';
-    document.body.append(host);
   });
 
   afterEach(() => {
@@ -51,63 +68,122 @@ describe('location permissions lifecycle', () => {
     expect(document.querySelector('dialog, button')).toBeNull();
   });
 
-  it('shares one request, honors the first container and preserves host content', async () => {
-    const result = Radar.ui.requestLocationPermissions({ container: host.id });
+  it('shares one modal and result and resets the slide on reopening', async () => {
+    const result = Radar.ui.requestLocationPermissions();
     expect(Radar.ui.requestLocationPermissions()).toBe(result);
     await flush();
-    expect(host.querySelectorAll('button')).toHaveLength(2);
-    expect(document.querySelector('dialog')).toBeNull();
+    expect(document.querySelectorAll('dialog[open]')).toHaveLength(1);
+    button('Next').click();
     button('Dismiss').click();
     await expect(result).resolves.toBe(false);
-    expect(host.textContent).toBe('Existing content');
+    expect(document.querySelector('dialog')).toBeNull();
+    const second = Radar.ui.requestLocationPermissions();
+    await flush();
+    expect(document.querySelector('dialog')?.textContent).toContain('Step 1 of 3');
+    Radar.ui.hideLocationPermissions();
+    await expect(second).resolves.toBe(false);
   });
 
-  it('opens a modal by default and handles escape', async () => {
+  it('opens a modal and restores focus after Escape', async () => {
     const trigger = document.createElement('button');
     document.body.append(trigger);
     trigger.focus();
-    const original = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal');
-    HTMLDialogElement.prototype.showModal = function () {
-      this.open = true;
-    };
+    const result = Radar.ui.requestLocationPermissions();
+    await flush();
+    const dialog = document.querySelector('dialog');
+    expect(dialog?.open).toBe(true);
+    expect(document.activeElement).toBe(dialog?.querySelector('h2'));
+    dialog?.dispatchEvent(new Event('cancel', { cancelable: true }));
+    await expect(result).resolves.toBe(false);
+    expect(document.querySelector('dialog')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('supports arrow navigation, clamps both ends and never prompts on navigation', async () => {
+    const result = Radar.ui.requestLocationPermissions();
+    await flush();
+    const dialog = document.querySelector('dialog')!;
+    const press = (key: string) => dialog.dispatchEvent(new KeyboardEvent('keydown', { key }));
+    press('ArrowLeft');
+    expect(button('Back').disabled).toBe(true);
+    button('Next').focus();
+    press('ArrowRight');
+    expect(dialog.textContent).toContain('Step 2 of 3');
+    press('ArrowRight');
+    press('ArrowRight');
+    expect(dialog.textContent).toContain('Step 3 of 3');
+    expect(button('Next').disabled).toBe(true);
+    expect(document.activeElement).toBe(button('Try again'));
+    button('Back').focus();
+    press('ArrowLeft');
+    button('Back').click();
+    expect(document.activeElement).toBe(button('Next'));
+    expect(dialog.textContent).toContain('Step 1 of 3');
+    expect(locate).not.toHaveBeenCalled();
+    change('granted');
+    await expect(result).resolves.toBe(true);
+  });
+
+  it('rejects unsupported modal browsers without mounting inline guidance', async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal')!;
+    Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
     try {
-      const result = Radar.ui.requestLocationPermissions();
-      await flush();
-      const dialog = document.querySelector('dialog');
-      expect(dialog?.open).toBe(true);
-      expect(document.activeElement).toBe(dialog?.querySelector('h2'));
-      dialog?.dispatchEvent(new Event('cancel', { cancelable: true }));
-      await expect(result).resolves.toBe(false);
-      expect(document.querySelector('dialog')).toBeNull();
-      expect(document.activeElement).toBe(trigger);
+      await expect(Radar.ui.requestLocationPermissions()).rejects.toThrow(/modal dialog support/);
+      expect(document.querySelector('.radar-permissions')).toBeNull();
     } finally {
-      if (original) Object.defineProperty(HTMLDialogElement.prototype, 'showModal', original);
-      else Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+      Object.defineProperty(HTMLDialogElement.prototype, 'showModal', descriptor);
     }
   });
 
-  it('preserves focus on embedded mount and restores it on keyboard dismissal', async () => {
-    const trigger = document.createElement('button');
-    document.body.append(trigger);
-    trigger.focus();
-    const result = Radar.ui.requestLocationPermissions({ container: host });
+  it('syncs native scrolling, pagination and accessible slide visibility', async () => {
+    const result = Radar.ui.requestLocationPermissions();
     await flush();
-    expect(document.activeElement).toBe(trigger);
-    expect(host.querySelector('h2')?.textContent).toBe('Enable location access');
-    expect(host.querySelectorAll('h3')).toHaveLength(3);
-    const retry = button('Try again');
-    retry.focus();
-    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
-    retry.dispatchEvent(escape);
-    expect(escape.defaultPrevented).toBe(true);
+    const track = document.querySelector<HTMLElement>('.radar-track')!;
+    const dots = document.querySelectorAll<HTMLButtonElement>('.radar-dots button');
+    expect(dots).toHaveLength(3);
+    Object.defineProperty(track, 'clientWidth', { value: 320 });
+    track.scrollLeft = 320;
+    track.dispatchEvent(new Event('scroll'));
+    expect(dots[1]?.getAttribute('aria-current')).toBe('true');
+    expect(track.querySelectorAll('[aria-hidden="false"]')).toHaveLength(1);
+    dots[2]!.click();
+    expect(track.scrollLeft).toBe(640);
+    expect(button('Next').disabled).toBe(true);
+    dots[0]!.click();
+    expect(track.scrollLeft).toBe(0);
+    expect(button('Back').disabled).toBe(true);
+    expect(locate).not.toHaveBeenCalled();
+    button('Dismiss').click();
     await expect(result).resolves.toBe(false);
-    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('renders an optional illustration only on its own slide', async () => {
+    const steps = instructions.getInstructions({ os: 'android', browser: 'chrome' });
+    steps[1]!.image = { src: 'location.png', alt: 'Chrome location settings' };
+    jest.spyOn(instructions, 'getInstructions').mockReturnValueOnce(steps);
+    const result = Radar.ui.requestLocationPermissions();
+    await flush();
+    expect(document.querySelector<HTMLImageElement>('section[aria-hidden="false"] img')).toBeNull();
+    button('Next').click();
+    expect(document.querySelector<HTMLImageElement>('section[aria-hidden="false"] img')?.alt).toBe(
+      'Chrome location settings',
+    );
+    expect(document.querySelector<HTMLImageElement>('section[aria-hidden="false"] img')?.getAttribute('src')).toBe(
+      'location.png',
+    );
+    button('Next').click();
+    expect(document.querySelector<HTMLImageElement>('section[aria-hidden="false"] img')).toBeNull();
+    button('Try again').click();
+    await flush();
+    expect(document.querySelector('dialog')?.textContent).toContain('Step 3 of 3');
+    change('granted');
+    await expect(result).resolves.toBe(true);
   });
 
   it('leaves focus alone when access is restored while the user is elsewhere', async () => {
     const other = document.createElement('input');
     document.body.append(other);
-    const result = Radar.ui.requestLocationPermissions({ container: host });
+    const result = Radar.ui.requestLocationPermissions();
     await flush();
     other.focus();
     change('granted');
@@ -116,10 +192,10 @@ describe('location permissions lifecycle', () => {
   });
 
   it('announces a retry and continued denial without losing keyboard focus', async () => {
-    const result = Radar.ui.requestLocationPermissions({ container: host });
+    const result = Radar.ui.requestLocationPermissions();
     await flush();
     const retry = button('Try again');
-    const feedback = host.querySelector('[role="status"]');
+    const feedback = document.querySelector('[role="status"]');
     expect(feedback?.textContent).toBe('');
     retry.focus();
     retry.click();
@@ -134,7 +210,7 @@ describe('location permissions lifecycle', () => {
   });
 
   it('allows dismissal during a retry and ignores the late result', async () => {
-    const result = Radar.ui.requestLocationPermissions({ container: host });
+    const result = Radar.ui.requestLocationPermissions();
     await flush();
     change('prompt');
     let complete!: (value: typeof position) => void;
@@ -150,11 +226,6 @@ describe('location permissions lifecycle', () => {
     await expect(result).resolves.toBe(false);
     complete(position);
     await flush();
-    expect(host.textContent).toBe('Existing content');
-  });
-
-  it('rejects a missing container when guidance is needed', async () => {
-    await expect(Radar.ui.requestLocationPermissions({ container: 'missing' })).rejects.toThrow(/container/i);
     expect(document.querySelector('dialog')).toBeNull();
   });
 
@@ -165,17 +236,19 @@ describe('location permissions lifecycle', () => {
       value: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36',
     });
     try {
-      const result = Radar.ui.requestLocationPermissions({ container: host });
+      const result = Radar.ui.requestLocationPermissions();
       await flush();
-      const lists = host.querySelectorAll('ol');
-      expect(host.textContent).toContain('Chrome on Android');
-      expect(lists).toHaveLength(3);
-      expect(lists[0]?.textContent).toMatch(/Use location/i);
-      expect(lists[1]?.textContent).toContain('Chrome');
-      expect(lists[2]?.textContent).toMatch(/Site settings/i);
+      const dialog = document.querySelector('dialog')!;
+      expect(dialog.textContent).toContain('Chrome on Android');
+      expect(dialog.querySelectorAll('section[aria-hidden="false"] ol')).toHaveLength(1);
+      expect(dialog.querySelector('section[aria-hidden="false"] ol')?.textContent).toMatch(/Use location/i);
+      button('Next').click();
+      expect(dialog.querySelector('section[aria-hidden="false"] ol')?.textContent).toContain('Chrome');
+      button('Next').click();
+      expect(dialog.querySelector('section[aria-hidden="false"] ol')?.textContent).toMatch(/Site settings/i);
       button('Dismiss').click();
       await expect(result).resolves.toBe(false);
-      expect(host.textContent).toBe('Existing content');
+      expect(document.querySelector('dialog')).toBeNull();
     } finally {
       if (original) Object.defineProperty(navigator, 'userAgent', original);
       else Reflect.deleteProperty(navigator, 'userAgent');
@@ -183,14 +256,14 @@ describe('location permissions lifecycle', () => {
   });
 
   it.each(['change', 'focus', 'visibilitychange'])('detects restoration on %s and removes listeners', async (event) => {
-    const result = Radar.ui.requestLocationPermissions({ container: host });
+    const result = Radar.ui.requestLocationPermissions();
     await flush();
     Object.assign(status, { state: 'granted' });
     const target = event === 'change' ? status : event === 'focus' ? window : document;
     target.dispatchEvent(new Event(event));
     await expect(result).resolves.toBe(true);
     expect(locate).not.toHaveBeenCalled();
-    expect(host.textContent).toBe('Existing content');
+    expect(document.querySelector('dialog')).toBeNull();
     query.mockClear();
     change('prompt');
     window.dispatchEvent(new Event('focus'));
@@ -199,7 +272,7 @@ describe('location permissions lifecycle', () => {
   });
 
   it('never prompts passively and ignores duplicate retries', async () => {
-    const result = Radar.ui.requestLocationPermissions({ container: host });
+    const result = Radar.ui.requestLocationPermissions();
     await flush();
     change('prompt');
     window.dispatchEvent(new Event('focus'));
@@ -211,7 +284,7 @@ describe('location permissions lifecycle', () => {
     retry.click();
     await expect(result).resolves.toBe(true);
     expect(locate).toHaveBeenCalledTimes(1);
-    expect(host.textContent).toBe('Existing content');
+    expect(document.querySelector('dialog')).toBeNull();
   });
 
   it('keeps guidance usable after denial and propagates a later location error', async () => {
@@ -219,20 +292,20 @@ describe('location permissions lifecycle', () => {
     const denied = Object.assign(new Error('Denied'), { status: 'ERROR_PERMISSIONS' });
     const timeout = new Error('Timeout');
     locate.mockRejectedValueOnce(denied).mockRejectedValueOnce(denied).mockRejectedValueOnce(timeout);
-    const result = Radar.ui.requestLocationPermissions({ container: host });
+    const result = Radar.ui.requestLocationPermissions();
     await flush();
     button('Try again').click();
     await flush();
-    expect(host.querySelectorAll('button')).toHaveLength(2);
+    expect(document.querySelectorAll('dialog[open]')).toHaveLength(1);
     button('Try again').click();
     await expect(result).rejects.toBe(timeout);
-    expect(host.textContent).toBe('Existing content');
+    expect(document.querySelector('dialog')).toBeNull();
   });
 
   it('supports manual retry when permission queries fail', async () => {
     query.mockRejectedValue(new Error('Unsupported'));
     locate.mockRejectedValueOnce(Object.assign(new Error('Denied'), { status: 'ERROR_PERMISSIONS' }));
-    const result = Radar.ui.requestLocationPermissions({ container: host });
+    const result = Radar.ui.requestLocationPermissions();
     await flush();
     button('Try again').click();
     await expect(result).resolves.toBe(true);
@@ -246,16 +319,16 @@ describe('location permissions lifecycle', () => {
         complete = resolve;
       }),
     );
-    const first = Radar.ui.requestLocationPermissions({ container: host });
+    const first = Radar.ui.requestLocationPermissions();
     await flush();
     Radar.ui.hideLocationPermissions();
     change('denied');
-    const second = Radar.ui.requestLocationPermissions({ container: host });
+    const second = Radar.ui.requestLocationPermissions();
     await expect(first).resolves.toBe(false);
     await flush();
     complete(position);
     await flush();
-    expect(host.querySelectorAll('button')).toHaveLength(2);
+    expect(document.querySelectorAll('dialog[open]')).toHaveLength(1);
     Radar.ui.hideLocationPermissions();
     await expect(second).resolves.toBe(false);
   });

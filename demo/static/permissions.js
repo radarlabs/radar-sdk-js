@@ -2,9 +2,7 @@ const real = new URLSearchParams(window.location.search).get('real') === '1';
 
 const device = document.getElementById('device');
 const scenario = document.getElementById('scenario');
-const layout = document.getElementById('layout');
 const run = document.getElementById('run');
-const hide = document.getElementById('hide');
 const result = document.getElementById('result');
 const description = document.getElementById('description');
 
@@ -131,8 +129,6 @@ function setRunning(running) {
   run.disabled = running;
   device.disabled = running;
   scenario.disabled = running;
-  layout.disabled = running;
-  hide.hidden = !running;
 }
 
 async function requestPermissions() {
@@ -148,9 +144,7 @@ async function requestPermissions() {
 
     result.textContent = `Initial status: ${initialStatus}\nRequest pending…`;
 
-    const options = layout.value === 'embedded' ? { container: 'host' } : {};
-
-    const granted = await Radar.ui.requestLocationPermissions(options);
+    const granted = await Radar.ui.requestLocationPermissions();
     const finalStatus = await Radar.getLocationPermissionsStatus();
 
     result.textContent = [
@@ -163,6 +157,7 @@ async function requestPermissions() {
   } finally {
     clearTimeout(restoreTimer);
     setRunning(false);
+    run.focus();
   }
 }
 
@@ -176,7 +171,3 @@ if (real) {
 }
 
 run.addEventListener('click', requestPermissions);
-
-hide.addEventListener('click', () => {
-  Radar.ui.hideLocationPermissions();
-});
