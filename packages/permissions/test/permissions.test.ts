@@ -63,6 +63,9 @@ describe('location permissions lifecycle', () => {
   });
 
   it('opens a modal by default and handles escape', async () => {
+    const trigger = document.createElement('button');
+    document.body.append(trigger);
+    trigger.focus();
     const original = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal');
     HTMLDialogElement.prototype.showModal = function () {
       this.open = true;
@@ -72,13 +75,82 @@ describe('location permissions lifecycle', () => {
       await flush();
       const dialog = document.querySelector('dialog');
       expect(dialog?.open).toBe(true);
+      expect(document.activeElement).toBe(dialog?.querySelector('h2'));
       dialog?.dispatchEvent(new Event('cancel', { cancelable: true }));
       await expect(result).resolves.toBe(false);
       expect(document.querySelector('dialog')).toBeNull();
+      expect(document.activeElement).toBe(trigger);
     } finally {
       if (original) Object.defineProperty(HTMLDialogElement.prototype, 'showModal', original);
       else Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
     }
+  });
+
+  it('preserves focus on embedded mount and restores it on keyboard dismissal', async () => {
+    const trigger = document.createElement('button');
+    document.body.append(trigger);
+    trigger.focus();
+    const result = Radar.ui.requestLocationPermissions({ container: host });
+    await flush();
+    expect(document.activeElement).toBe(trigger);
+    expect(host.querySelector('h2')?.textContent).toBe('Enable location access');
+    expect(host.querySelectorAll('h3')).toHaveLength(3);
+    const retry = button('Try again');
+    retry.focus();
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    retry.dispatchEvent(escape);
+    expect(escape.defaultPrevented).toBe(true);
+    await expect(result).resolves.toBe(false);
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('leaves focus alone when access is restored while the user is elsewhere', async () => {
+    const other = document.createElement('input');
+    document.body.append(other);
+    const result = Radar.ui.requestLocationPermissions({ container: host });
+    await flush();
+    other.focus();
+    change('granted');
+    await expect(result).resolves.toBe(true);
+    expect(document.activeElement).toBe(other);
+  });
+
+  it('announces a retry and continued denial without losing keyboard focus', async () => {
+    const result = Radar.ui.requestLocationPermissions({ container: host });
+    await flush();
+    const retry = button('Try again');
+    const feedback = host.querySelector('[role="status"]');
+    expect(feedback?.textContent).toBe('');
+    retry.focus();
+    retry.click();
+    expect(retry.getAttribute('aria-disabled')).toBe('true');
+    expect(feedback?.textContent).toMatch(/checking/i);
+    await flush();
+    expect(feedback?.textContent).toMatch(/still/i);
+    expect(retry.getAttribute('aria-disabled')).not.toBe('true');
+    expect(document.activeElement).toBe(retry);
+    change('granted');
+    await expect(result).resolves.toBe(true);
+  });
+
+  it('allows dismissal during a retry and ignores the late result', async () => {
+    const result = Radar.ui.requestLocationPermissions({ container: host });
+    await flush();
+    change('prompt');
+    let complete!: (value: typeof position) => void;
+    locate.mockReturnValueOnce(
+      new Promise((resolve) => {
+        complete = resolve;
+      }),
+    );
+    button('Try again').click();
+    await flush();
+    expect(locate).toHaveBeenCalledTimes(1);
+    button('Dismiss').click();
+    await expect(result).resolves.toBe(false);
+    complete(position);
+    await flush();
+    expect(host.textContent).toBe('Existing content');
   });
 
   it('rejects a missing container when guidance is needed', async () => {
@@ -96,6 +168,7 @@ describe('location permissions lifecycle', () => {
       const result = Radar.ui.requestLocationPermissions({ container: host });
       await flush();
       const lists = host.querySelectorAll('ol');
+      expect(host.textContent).toContain('Chrome on Android');
       expect(lists).toHaveLength(3);
       expect(lists[0]?.textContent).toMatch(/Use location/i);
       expect(lists[1]?.textContent).toContain('Chrome');

@@ -6,7 +6,7 @@ export interface PermissionStep {
   instructions: readonly string[];
 }
 
-const browserNames: Record<Browser, string> = {
+export const browserNames: Record<Browser, string> = {
   chrome: 'Chrome',
   safari: 'Safari',
   firefox: 'Firefox',

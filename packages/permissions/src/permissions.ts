@@ -34,7 +34,7 @@ class PermissionsUI {
   private run(options: RadarLocationPermissionsOptions, signal: AbortSignal): Promise<boolean> {
     return new Promise((resolve, reject) => {
       const nav = this.ctx.Navigator;
-      let retry: HTMLButtonElement | undefined;
+      let guidance: ReturnType<typeof showGuidance> | undefined;
       let busy = false;
 
       signal.addEventListener('abort', () => resolve(false), { once: true });
@@ -47,24 +47,31 @@ class PermissionsUI {
 
       const attempt = async () => {
         if (signal.aborted || busy) return;
+
         busy = true;
-        if (retry) retry.disabled = true;
+        guidance?.setChecking(true);
+
         try {
           const granted = await requestAccess(nav, signal);
+
           if (signal.aborted) return;
+
           if (granted) {
             resolve(true);
-          } else if (!retry) {
-            retry = showGuidance(options.container, signal, attempt, () => resolve(false));
+          } else if (guidance) {
+            guidance.setChecking(false);
+          } else {
+            guidance = showGuidance(options.container, signal, attempt, () => resolve(false));
+
             window.addEventListener('focus', recheck, { signal });
             document.addEventListener('visibilitychange', recheck, { signal });
+
             void this.watchPermission(signal, recheck);
           }
         } catch (error) {
           reject(error);
         } finally {
           busy = false;
-          if (retry) retry.disabled = false;
         }
       };
 
