@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Radar SDK | Location permissions</title>
+
+    <link rel="stylesheet" href="/cdn/plugins/radar-permissions.css" />
+
+    <script src="/cdn/radar.js"></script>
+    <script src="/cdn/plugins/radar-permissions.js"></script>
+
+    <style>
+      body {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 24px;
+        font-family: system-ui, sans-serif;
+        color: #182233;
+      }
+
+      .controls {
+        display: grid;
+        gap: 16px;
+        margin: 24px 0;
+      }
+
+      .controls label {
+        display: grid;
+        gap: 6px;
+        font-weight: 600;
+      }
+
+      .controls select,
+      .controls button {
+        padding: 12px;
+        font: inherit;
+        border: 1px solid #ccd3dd;
+        border-radius: 6px;
+      }
+
+      .controls button {
+        background: #154fc0;
+        color: white;
+        cursor: pointer;
+      }
+
+      .controls button:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+
+      .controls select {
+        min-width: 0;
+        width: 100%;
+      }
+
+      #result {
+        padding: 16px;
+        background: #f2f4f7;
+        border-radius: 6px;
+        white-space: pre-wrap;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+
+  <body>
+    <a href="/">← SDK demos</a>
+
+    <h1>Location permissions</h1>
+
+    <p id="description"></p>
+
+    <nav>
+      <a href="/location-permissions">Simulation</a>
+      |
+      <a href="/location-permissions?real=1">Real browser</a>
+    </nav>
+
+    <div class="controls">
+      <label id="device-control">
+        Device and browser
+
+        <select id="device">
+          <optgroup label="iOS">
+            <option value="iosSafari">Safari</option>
+            <option value="iosChrome">Chrome</option>
+          </optgroup>
+
+          <optgroup label="Android">
+            <option value="androidChrome">Chrome</option>
+            <option value="androidFirefox">Firefox</option>
+            <option value="androidSamsung">Samsung Internet</option>
+          </optgroup>
+
+          <optgroup label="macOS">
+            <option value="macSafari">Safari</option>
+            <option value="macChrome">Chrome</option>
+            <option value="macFirefox">Firefox</option>
+            <option value="macEdge">Edge</option>
+          </optgroup>
+
+          <optgroup label="Windows">
+            <option value="winChrome">Chrome</option>
+            <option value="winFirefox">Firefox</option>
+            <option value="winEdge">Edge</option>
+          </optgroup>
+
+          <option value="unknown">Unknown browser</option>
+        </select>
+      </label>
+
+      <label id="scenario-control">
+        Permission scenario
+
+        <select id="scenario">
+          <option value="allow">Primer → Allow</option>
+          <option value="deny">Primer → Deny → Recovery</option>
+          <option value="denied">Previously denied</option>
+          <option value="granted">Already granted</option>
+          <option value="restore">Denied → Restore after 3 seconds</option>
+          <option value="error">Primer → Location error</option>
+        </select>
+      </label>
+
+      <button id="run" type="button">Request location permissions</button>
+    </div>
+
+    <h2>Result</h2>
+    <div id="result" role="status">Ready</div>
+
+    <script src="/static/permissions.js"></script>
+  </body>
+</html>

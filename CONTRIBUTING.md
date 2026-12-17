@@ -9,7 +9,8 @@ radar-sdk-js/
 ├── src/                  # core SDK source
 ├── packages/
 │   ├── maps/             # @radarlabs/plugin-maps
-│   └── autocomplete/     # @radarlabs/plugin-autocomplete
+│   ├── autocomplete/     # @radarlabs/plugin-autocomplete
+│   └── permissions/      # @radarlabs/plugin-permissions
 ├── demo/                 # local demo app
 └── test/                 # core SDK tests
 ```
@@ -30,6 +31,7 @@ npm install
 npm run build                # core SDK → dist/ (ESM) + cdn/ (IIFE)
 npm run build:maps           # maps plugin only
 npm run build:autocomplete   # autocomplete plugin only
+npm run build:permissions    # permissions plugin only
 npm run build:all            # core + all plugins
 ```
 
@@ -41,7 +43,7 @@ npm run typecheck            # runs tsc --noEmit on root + all workspaces
 
 ## Tests
 
-Run the core SDK tests with a single run or in watch mode:
+Run the core SDK and plugin tests once or in watch mode.
 
 ```bash
 npm run test
@@ -59,9 +61,29 @@ npm run demo
 
 This starts the demo on [http://localhost:9001](http://localhost:9001). The demo uses express and [handlebars](https://handlebarsjs.com/) for rendering views.
 
-> **Note:** The demo server looks for plugin CDN builds in sibling directories (`../radar-sdk-js-maps/cdn`, etc.). Make sure the plugin repos are checked out alongside this repo, or build the workspace plugins with `npm run build:all` first.
+The demo serves Maps, Autocomplete, and Permissions from the local workspaces.
+Fraud examples use the optional sibling build in `../radar-sdk-js-fraud/cdn`.
 
 > **Note:** Adding new view templates requires a server restart.
+
+### Location permissions simulator
+
+Open **Geofencing → Location permissions** in the local demo. Neither mode
+requires a publishable key. The simulator is only available on the local server.
+
+- [Simulation](http://localhost:9001/location-permissions) lets you select a
+  device, browser, and outcome without requesting your location. Choose
+  **Primer → Deny → Recovery** and select **Got it** to preview both modals.
+  Choose **Denied → Restore after 3 seconds** to check automatic recovery.
+- [Real browser](http://localhost:9001/location-permissions?real=1) uses the
+  browser's permission settings for localhost. Reset the site's location
+  permission to **Ask** to test the primer. Block access to test recovery,
+  then allow it and return to the page.
+
+After editing plugin source or styles, run `npm run build:permissions` and
+refresh the page. Run `npx jest --runInBand packages/permissions` for the
+plugin tests. Check swipe navigation on mobile, keyboard navigation on
+desktop, and dismissal without a location request on both.
 
 ## `npm link`
 
@@ -121,6 +143,7 @@ Each plugin tracks its version in `packages/<name>/package.json` and `packages/<
 npm run bump-plugin-version maps                  # increment minor
 npm run bump-plugin-version maps 1.0.0     # explicit version
 npm run bump-plugin-version autocomplete 1.0.0-beta.1
+npm run bump-plugin-version permissions 1.0.0
 ```
 
 ## Releases
@@ -135,7 +158,10 @@ New releases are managed via [GitHub Releases](https://github.com/radarlabs/rada
 - Deploys CDN script tags
 - Builds GitHub Pages for the demo site
 
-Plugins have their own release workflows triggered by tags prefixed with the plugin name (for example, `maps-v1.0.0`, `autocomplete-v1.0.0`).
+Publish a GitHub release with a plugin-specific tag such as `maps-v1.0.0`,
+`autocomplete-v1.0.0`, or `permissions-v1.0.0` to release that plugin.
+The permissions plugin supports core 5.4.0. The public
+`Radar.getLocationPermissionsStatus()` method ships separately with the core SDK.
 
 > **Note:** All release versions should be prefixed with `v` (for example, `v5.0.0`).
 

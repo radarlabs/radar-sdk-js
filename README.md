@@ -64,7 +64,7 @@ Add the following to your HTML:
 
 ## Adding plugins
 
-In v5 the Maps, Autocomplete, and Fraud components are separate packages that
+In v5 the Maps, Autocomplete, Permissions, and Fraud components are separate packages that
 you install alongside the core SDK. This keeps the core bundle small if you
 only need the API.
 
@@ -109,6 +109,32 @@ Radar.ui.autocomplete({
 });
 ```
 
+### Permissions plugin (npm)
+
+Call `requestLocationPermissions()` when a user starts a task that needs location.
+The plugin explains the browser prompt or shows instructions for restoring
+access. If access is already granted, it skips the UI.
+
+```bash
+npm install @radarlabs/plugin-permissions
+```
+
+```js
+import Radar from 'radar-sdk-js';
+import { createPermissionsPlugin } from '@radarlabs/plugin-permissions';
+import '@radarlabs/plugin-permissions/dist/radar-permissions.css';
+
+Radar.registerPlugin(createPermissionsPlugin());
+
+async function locate() {
+  if (!(await Radar.ui.requestLocationPermissions())) return;
+  return Radar.getLocation();
+}
+```
+
+See the [permissions plugin guide](./packages/permissions/README.md) for
+dismissal, error handling, and browser-based verification.
+
 ### Fraud plugin (npm)
 
 ```bash
@@ -133,10 +159,12 @@ the core SDK first, then any plugins you need:
 ```html
 <link href="https://js.radar.com/maps/v1.0.0/radar-maps.css" rel="stylesheet" />
 <link href="https://js.radar.com/autocomplete/v1.1.0/radar-autocomplete.css" rel="stylesheet" />
+<link href="https://js.radar.com/permissions/v1.0.0/radar-permissions.css" rel="stylesheet" />
 
 <script src="https://js.radar.com/v5.4.0/radar.min.js"></script>
 <script src="https://js.radar.com/maps/v1.0.0/radar-maps.min.js"></script>
 <script src="https://js.radar.com/autocomplete/v1.1.0/radar-autocomplete.min.js"></script>
+<script src="https://js.radar.com/permissions/v1.0.0/radar-permissions.min.js"></script>
 <script src="https://js.radar.com/fraud/v1.0.0/radar-fraud.min.js"></script>
 ```
 
@@ -202,6 +230,24 @@ by ID or element reference.
 </html>
 ```
 
+### Check location permission status
+
+Use the core SDK to check access without showing UI, requesting coordinates,
+or installing the permissions plugin. This method was added after core 5.4.0.
+
+```js
+const status = await Radar.getLocationPermissionsStatus();
+```
+
+| Status               | Meaning                                                                          |
+| -------------------- | -------------------------------------------------------------------------------- |
+| `GRANTED_FOREGROUND` | The browser reports that this site has location access.                          |
+| `DENIED`             | Location access is blocked.                                                      |
+| `NOT_DETERMINED`     | The browser may prompt for access, or the SDK could not query permission status. |
+
+To help a user restore access, call [`Radar.ui.requestLocationPermissions()`](#permissions-plugin-npm)
+from a user action. You can call it directly without checking status first.
+
 ### Geofencing
 
 Use the [Track API](https://radar.com/documentation/api#track) to get the
@@ -233,22 +279,24 @@ are needed for geofencing.
 | `radar-sdk-js`                   | [![npm](https://img.shields.io/npm/v/radar-sdk-js.svg)](https://www.npmjs.com/package/radar-sdk-js)                                     | Core SDK — tracking, geocoding, search, routing           |
 | `@radarlabs/plugin-maps`         | [![npm](https://img.shields.io/npm/v/@radarlabs/plugin-maps.svg)](https://www.npmjs.com/package/@radarlabs/plugin-maps)                 | Maps UI — RadarMap, RadarMarker, RadarPopup (MapLibre GL) |
 | `@radarlabs/plugin-autocomplete` | [![npm](https://img.shields.io/npm/v/@radarlabs/plugin-autocomplete.svg)](https://www.npmjs.com/package/@radarlabs/plugin-autocomplete) | Autocomplete UI widget                                    |
+| `@radarlabs/plugin-permissions`  | [![npm](https://img.shields.io/npm/v/@radarlabs/plugin-permissions.svg)](https://www.npmjs.com/package/@radarlabs/plugin-permissions)   | Location permission and recovery UI                       |
 | `@radarlabs/plugin-fraud`        | [![npm](https://img.shields.io/npm/v/@radarlabs/plugin-fraud.svg)](https://www.npmjs.com/package/@radarlabs/plugin-fraud)               | Fraud detection — verified tracking, location tokens      |
 
 ## Plugin system
 
-Version 5 introduces a plugin architecture. UI components like Maps and
-Autocomplete are no longer bundled in the core SDK. Instead, you register
-plugins before or after calling `Radar.initialize()`:
+Register the plugins you use before or after calling `Radar.initialize()`.
 
 ```js
 import Radar from 'radar-sdk-js';
 import { createMapsPlugin } from '@radarlabs/plugin-maps';
 import { createAutocompletePlugin } from '@radarlabs/plugin-autocomplete';
+import { createPermissionsPlugin } from '@radarlabs/plugin-permissions';
+import '@radarlabs/plugin-permissions/dist/radar-permissions.css';
 import { createFraudPlugin } from '@radarlabs/plugin-fraud';
 
 Radar.registerPlugin(createMapsPlugin());
 Radar.registerPlugin(createAutocompletePlugin());
+Radar.registerPlugin(createPermissionsPlugin());
 Radar.registerPlugin(createFraudPlugin());
 Radar.initialize({ publishableKey: 'prj_test_pk_...' });
 ```
