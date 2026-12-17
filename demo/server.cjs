@@ -23,6 +23,10 @@ fs.watch(path.join(__dirname, '../src'), { recursive: true }, (event, filename) 
   build.on('exit', () => console.log('Done.'));
 });
 
+app.get('/location-permissions', (req, res) => {
+  res.sendFile(path.join(__dirname, 'permissions.html'));
+});
+
 // setup handlebars engine
 app.engine('.hbs', engine({ extname: '.hbs', defaultLayout: 'main' }));
 app.set('view engine', '.hbs');
@@ -39,6 +43,7 @@ app.use('/static', express.static(path.join(__dirname, 'static')));
 app.use('/cdn', express.static('./cdn'));
 app.use('/cdn/plugins', express.static('./packages/maps/cdn'));
 app.use('/cdn/plugins', express.static('./packages/autocomplete/cdn'));
+app.use('/cdn/plugins', express.static('./packages/permissions/cdn'));
 
 // NOTE(jasonl): fraud plugin lives in separate repo — serve if locally built
 const fraudCdnPath = path.join(__dirname, '../../radar-sdk-js-fraud/cdn');
@@ -61,6 +66,7 @@ views.forEach((view) => {
       autocomplete_version,
       fraud_version,
       js_file: '/cdn/radar.js',
+      localDemo: true,
     });
   });
 });
