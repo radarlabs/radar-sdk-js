@@ -167,7 +167,8 @@ if (real) {
 
   description.textContent = 'Using your actual browser permissions. This may trigger a native location prompt.';
 } else {
-  description.textContent = 'Simulated browser and permission states. Your actual location is never requested.';
+  description.textContent =
+    'Simulation never requests your location. In primer scenarios, select Got it to simulate the browser response.';
 }
 
 run.addEventListener('click', requestPermissions);

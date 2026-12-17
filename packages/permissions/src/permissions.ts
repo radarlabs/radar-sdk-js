@@ -1,4 +1,5 @@
 import { showGuidance } from './guidance';
+import { showPrimer } from './primer';
 import { requestAccess } from './requestAccess';
 
 import type { RadarPluginContext } from 'radar-sdk-js';
@@ -44,23 +45,27 @@ class PermissionsUI {
         if ((await nav.getPermissionStatus()) === 'GRANTED_FOREGROUND') resolve(true);
       };
 
-      const attempt = async () => {
+      const dismiss = () => resolve(false);
+      const confirm = () => void attempt('confirmed');
+      const attempt = async (mode: 'initial' | 'confirmed') => {
         if (signal.aborted || busy) return;
 
         busy = true;
         guidance?.setChecking(true);
 
         try {
-          const granted = await requestAccess(nav, signal);
+          const result = await requestAccess(nav, signal, mode);
 
           if (signal.aborted) return;
 
-          if (granted) {
+          if (result === 'primer') {
+            showPrimer(signal, confirm, dismiss);
+          } else if (result) {
             resolve(true);
           } else if (guidance) {
             guidance.setChecking(false);
           } else {
-            guidance = showGuidance(signal, attempt, () => resolve(false));
+            guidance = showGuidance(signal, confirm, dismiss);
 
             window.addEventListener('focus', recheck, { signal });
             document.addEventListener('visibilitychange', recheck, { signal });
@@ -74,7 +79,7 @@ class PermissionsUI {
         }
       };
 
-      void attempt();
+      void attempt('initial');
     });
   }
 

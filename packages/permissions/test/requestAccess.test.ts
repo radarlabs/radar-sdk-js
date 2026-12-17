@@ -31,7 +31,7 @@ describe('requestAccess', () => {
     ['denied', false],
   ] as const)('does not request coordinates when permission is %s', async (state, granted) => {
     query.mockResolvedValue({ state } as PermissionStatus);
-    await expect(requestAccess(Navigator, controller.signal)).resolves.toBe(granted);
+    await expect(requestAccess(Navigator, controller.signal, 'confirmed')).resolves.toBe(granted);
     expect(locate).not.toHaveBeenCalled();
   });
 
@@ -46,7 +46,7 @@ describe('requestAccess', () => {
         expiresAt: Date.now() + 60000,
       }),
     );
-    await expect(requestAccess(Navigator, controller.signal)).resolves.toBe(true);
+    await expect(requestAccess(Navigator, controller.signal, 'confirmed')).resolves.toBe(true);
     expect(locate).toHaveBeenCalledTimes(1);
     expect(locate).toHaveBeenCalledWith(
       expect.any(Function),
@@ -57,19 +57,21 @@ describe('requestAccess', () => {
 
   it('falls back to a native request when permission queries are unsupported', async () => {
     query.mockRejectedValue(new Error('Unsupported'));
-    await expect(requestAccess(Navigator, controller.signal)).resolves.toBe(true);
+    await expect(requestAccess(Navigator, controller.signal, 'confirmed')).resolves.toBe(true);
     expect(locate).toHaveBeenCalledTimes(1);
   });
 
   it('returns false after a native denial so the controller can show guidance', async () => {
     locate.mockImplementation((_success, fail) => fail?.({ code: 1 } as GeolocationPositionError));
-    await expect(requestAccess(Navigator, controller.signal)).resolves.toBe(false);
+    await expect(requestAccess(Navigator, controller.signal, 'confirmed')).resolves.toBe(false);
     expect(locate).toHaveBeenCalledTimes(1);
   });
 
   it.each([2, 3])('propagates location failure code %i', async (code) => {
     locate.mockImplementation((_success, fail) => fail?.({ code } as GeolocationPositionError));
-    await expect(requestAccess(Navigator, controller.signal)).rejects.toMatchObject({ status: 'ERROR_LOCATION' });
+    await expect(requestAccess(Navigator, controller.signal, 'confirmed')).rejects.toMatchObject({
+      status: 'ERROR_LOCATION',
+    });
   });
 
   it('does not swallow unexpected failures', async () => {
@@ -77,11 +79,11 @@ describe('requestAccess', () => {
     locate.mockImplementation(() => {
       throw failure;
     });
-    await expect(requestAccess(Navigator, controller.signal)).rejects.toBe(failure);
+    await expect(requestAccess(Navigator, controller.signal, 'confirmed')).rejects.toBe(failure);
   });
 
   it('does not open a native prompt if dismissed during the status query', async () => {
-    const result = requestAccess(Navigator, controller.signal);
+    const result = requestAccess(Navigator, controller.signal, 'confirmed');
     controller.abort();
     await expect(result).resolves.toBe(false);
     expect(locate).not.toHaveBeenCalled();

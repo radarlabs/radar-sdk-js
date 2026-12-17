@@ -189,7 +189,8 @@ dialog.radar-permissions::backdrop {
   color: #737e90;
 }
 
-.radar-track .radar-settings::after {
+.radar-track .radar-settings::after,
+.radar-permissions .radar-prompt-example::after {
   content: 'Placeholder';
   position: absolute;
   bottom: 10px;
@@ -322,5 +323,91 @@ dialog.radar-permissions::backdrop {
 
   dialog.radar-permissions {
     padding-bottom: 4px;
+  }
+}
+
+.radar-permissions .radar-prompt-example {
+  position: relative;
+  width: min(100%, 490px);
+  margin: 36px auto;
+  padding-bottom: 56px;
+  border-radius: 12px;
+  background: #eef1f6;
+  box-shadow: 0 6px 24px #1c35531c;
+  font-size: 0.9375rem;
+  user-select: none;
+}
+
+.radar-prompt-example > div:first-child {
+  padding: 12px;
+  border-bottom: 1px solid #d5dbe4;
+  color: #505765;
+  font-size: 0.875rem;
+}
+
+.radar-prompt-example > div:last-child {
+  width: min(88%, 360px);
+  box-sizing: border-box;
+  margin: auto;
+  padding: 20px 16px;
+  background: white;
+  border-radius: 0 0 14px 14px;
+  box-shadow: 0 5px 14px #1c355318;
+}
+
+.radar-prompt-example strong {
+  display: block;
+  margin-bottom: 14px;
+}
+
+.radar-prompt-example span {
+  display: inline-block;
+  margin: 4px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #f3f5f8;
+  color: #505765;
+  font-size: 0.875rem;
+}
+
+.radar-prompt-example span:last-child {
+  background: #e8f1ff;
+  box-shadow: 0 0 0 2px #2472df;
+  color: #1259b2;
+  font-weight: 600;
+}
+
+.radar-permissions .radar-prompt-mobile {
+  max-width: 340px;
+}
+
+.radar-prompt-mobile span {
+  display: block;
+  margin-top: 10px;
+}
+
+.radar-permissions .radar-confirm {
+  min-width: 128px;
+  margin: 20px auto 10px;
+  padding: 0 24px;
+  background: #0867da;
+  color: white;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+@media (max-width: 600px), (max-height: 650px) {
+  .radar-permissions .radar-prompt-example {
+    width: calc(100% - 36px);
+    margin: 18px auto;
+    padding-bottom: 44px;
+  }
+
+  .radar-prompt-example > div:last-child {
+    padding: 12px;
+  }
+
+  .radar-permissions .radar-confirm {
+    margin-top: 14px;
   }
 }

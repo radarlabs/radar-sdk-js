@@ -287,6 +287,74 @@ describe('location permissions lifecycle', () => {
     expect(document.querySelector('dialog')).toBeNull();
   });
 
+  it('shows one primer and closes it before making exactly one native request', async () => {
+    change('prompt');
+    locate.mockImplementationOnce(async () => {
+      expect(document.querySelector('dialog')).toBeNull();
+      return position;
+    });
+    const result = Radar.ui.requestLocationPermissions();
+    await flush();
+    expect(Radar.ui.requestLocationPermissions()).toBe(result);
+    expect(document.querySelectorAll('dialog[open]')).toHaveLength(1);
+    expect(document.querySelector('.radar-carousel')).toBeNull();
+    expect(document.querySelector('.radar-prompt-example')?.getAttribute('aria-hidden')).toBe('true');
+    expect(locate).not.toHaveBeenCalled();
+    const confirm = button('Got it');
+    confirm.click();
+    confirm.click();
+    await expect(result).resolves.toBe(true);
+    expect(locate).toHaveBeenCalledTimes(1);
+    expect(locate).toHaveBeenCalledWith({ forceFresh: true });
+  });
+
+  it.each(['cancel', 'close', 'dismiss', 'hide'])('skips native access on primer %s', async (action) => {
+    change('prompt');
+    const trigger = document.createElement('button');
+    document.body.append(trigger);
+    trigger.focus();
+    const result = Radar.ui.requestLocationPermissions();
+    await flush();
+    const confirm = button('Got it');
+    const dialog = document.querySelector('dialog')!;
+    expect(document.activeElement).toBe(dialog.querySelector('h2'));
+    if (action === 'hide') Radar.ui.hideLocationPermissions();
+    else if (action === 'dismiss') button('Dismiss').click();
+    else dialog.dispatchEvent(new Event(action));
+    await expect(result).resolves.toBe(false);
+    confirm.click();
+    await flush();
+    expect(document.activeElement).toBe(trigger);
+    expect(document.querySelector('dialog')).toBeNull();
+    expect(locate).not.toHaveBeenCalled();
+  });
+
+  it.each(['granted', 'denied'] as const)('rechecks access when it changed to %s during the primer', async (state) => {
+    change('prompt');
+    const result = Radar.ui.requestLocationPermissions();
+    await flush();
+    change(state);
+    button('Got it').click();
+    await flush();
+    if (state === 'denied') {
+      expect(document.querySelector('.radar-carousel')).not.toBeNull();
+      button('Dismiss').click();
+    }
+    await expect(result).resolves.toBe(state === 'granted');
+    expect(locate).not.toHaveBeenCalled();
+  });
+
+  it('propagates location errors after confirmation without showing recovery', async () => {
+    change('prompt');
+    const error = new Error('Location unavailable');
+    locate.mockRejectedValueOnce(error);
+    const result = Radar.ui.requestLocationPermissions();
+    await flush();
+    button('Got it').click();
+    await expect(result).rejects.toBe(error);
+    expect(document.querySelector('dialog')).toBeNull();
+  });
+
   it('keeps guidance usable after denial and propagates a later location error', async () => {
     change('prompt');
     const denied = Object.assign(new Error('Denied'), { status: 'ERROR_PERMISSIONS' });
@@ -294,6 +362,11 @@ describe('location permissions lifecycle', () => {
     locate.mockRejectedValueOnce(denied).mockRejectedValueOnce(denied).mockRejectedValueOnce(timeout);
     const result = Radar.ui.requestLocationPermissions();
     await flush();
+    expect(locate).not.toHaveBeenCalled();
+    button('Got it').click();
+    await flush();
+    expect(document.querySelectorAll('dialog')).toHaveLength(1);
+    expect(document.querySelector('.radar-prompt-example')).toBeNull();
     button('Try again').click();
     await flush();
     expect(document.querySelectorAll('dialog[open]')).toHaveLength(1);
@@ -307,6 +380,11 @@ describe('location permissions lifecycle', () => {
     locate.mockRejectedValueOnce(Object.assign(new Error('Denied'), { status: 'ERROR_PERMISSIONS' }));
     const result = Radar.ui.requestLocationPermissions();
     await flush();
+    expect(locate).not.toHaveBeenCalled();
+    button('Got it').click();
+    await flush();
+    expect(document.querySelectorAll('dialog')).toHaveLength(1);
+    expect(document.querySelector('.radar-prompt-example')).toBeNull();
     button('Try again').click();
     await expect(result).resolves.toBe(true);
   });
@@ -321,6 +399,9 @@ describe('location permissions lifecycle', () => {
     );
     const first = Radar.ui.requestLocationPermissions();
     await flush();
+    button('Got it').click();
+    await flush();
+    expect(locate).toHaveBeenCalledTimes(1);
     Radar.ui.hideLocationPermissions();
     change('denied');
     const second = Radar.ui.requestLocationPermissions();

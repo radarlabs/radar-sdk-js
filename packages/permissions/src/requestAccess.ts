@@ -1,10 +1,14 @@
 import type { RadarPluginContext } from 'radar-sdk-js';
 
 /**
- * Check location access and request permission when undetermined.
+ * Only an explicit confirmation or retry may trigger a native request.
  * Returns false when access is denied or the request is cancelled.
  */
-export async function requestAccess(navigator: RadarPluginContext['Navigator'], signal: AbortSignal): Promise<boolean> {
+export async function requestAccess(
+  navigator: RadarPluginContext['Navigator'],
+  signal: AbortSignal,
+  mode: 'initial' | 'confirmed',
+): Promise<boolean | 'primer'> {
   const status = await navigator.getPermissionStatus();
 
   if (signal.aborted) {
@@ -19,6 +23,7 @@ export async function requestAccess(navigator: RadarPluginContext['Navigator'], 
       return false;
 
     case 'NOT_DETERMINED':
+      if (mode === 'initial') return 'primer';
       try {
         await navigator.getCurrentPosition({ forceFresh: true });
         return !signal.aborted;

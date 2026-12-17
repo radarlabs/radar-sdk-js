@@ -1,6 +1,7 @@
 import { detectEnvironment } from './detection';
 import { illustration } from './illustration';
 import { browserNames, getInstructions } from './instructions';
+import { button, createModal } from './modal';
 
 import type { OperatingSystem } from './detection';
 
@@ -12,36 +13,10 @@ const systemNames: Record<OperatingSystem, string> = {
   unknown: '',
 };
 
-function button(label: string, action: () => void, signal: AbortSignal) {
-  const control = document.createElement('button');
-  control.type = 'button';
-  control.textContent = label;
-  control.addEventListener('click', action, { signal });
-  return control;
-}
-
-export function showGuidance(signal: AbortSignal, onRetry: () => void, onDismiss: () => void) {
-  const dialog = document.createElement('dialog');
-  if (typeof dialog.showModal !== 'function') {
-    throw new Error('Location guidance requires modal dialog support.');
-  }
-
-  const previous = document.activeElement;
+export function showGuidance(request: AbortSignal, onRetry: () => void, onDismiss: () => void) {
+  const { dialog, signal, open } = createModal(request, onDismiss);
   const environment = detectEnvironment();
   const steps = getInstructions(environment);
-  dialog.className = 'radar-permissions';
-
-  const title = document.createElement('h2');
-  title.textContent = 'Enable location access';
-  title.tabIndex = -1;
-  title.autofocus = true;
-  dialog.setAttribute('aria-label', title.textContent);
-
-  const dismiss = button('×', onDismiss, signal);
-  dismiss.className = 'radar-permissions-close';
-  dismiss.setAttribute('aria-label', 'Dismiss');
-  dialog.append(title, dismiss);
-
   const browser = environment.browser === 'unknown' ? '' : browserNames[environment.browser];
   const platform = [browser, systemNames[environment.os]].filter(Boolean).join(' on ');
   const subtitle = document.createElement('p');
@@ -132,22 +107,7 @@ export function showGuidance(signal: AbortSignal, onRetry: () => void, onDismiss
     { signal },
   );
 
-  signal.addEventListener(
-    'abort',
-    () => {
-      const restore = dialog.contains(document.activeElement);
-      if (dialog.open) dialog.close();
-      dialog.remove();
-      if (restore && previous instanceof HTMLElement && previous.isConnected) previous.focus();
-    },
-    { once: true },
-  );
-
-  dialog.addEventListener('cancel', onDismiss, { signal });
-  dialog.addEventListener('close', onDismiss, { signal });
-  document.body.append(dialog);
-  dialog.showModal();
-  title.focus();
+  open();
 
   return {
     setChecking(checking: boolean) {
