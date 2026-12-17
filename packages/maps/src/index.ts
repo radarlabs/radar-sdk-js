@@ -37,7 +37,7 @@ declare module 'radar-sdk-js' {
     popup(options: RadarPopupOptions): RadarPopup;
   }
   namespace Radar {
-    let ui: RadarUI; // eslint-disable-line no-unused-vars
+    var ui: RadarUI; // eslint-disable-line no-unused-vars
   }
 }
 
