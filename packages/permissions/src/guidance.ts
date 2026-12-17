@@ -1,3 +1,6 @@
+import { detectEnvironment } from './detection';
+import { getInstructions } from './instructions';
+
 /** Mount the recovery controls and remove only our own DOM on cleanup. */
 export function showGuidance(
   container: string | HTMLElement | undefined,
@@ -16,8 +19,17 @@ export function showGuidance(
   root.className = 'radar-permissions';
   root.setAttribute('aria-label', 'Enable location access');
 
-  const message = document.createElement('p');
-  message.textContent = 'Turn on device location and allow location access for this browser and website.';
+  for (const step of getInstructions(detectEnvironment())) {
+    const heading = document.createElement('h3');
+    heading.textContent = step.title;
+    const list = document.createElement('ol');
+    for (const instruction of step.instructions) {
+      const item = document.createElement('li');
+      item.textContent = instruction;
+      list.append(item);
+    }
+    root.append(heading, list);
+  }
 
   const retry = document.createElement('button');
   retry.type = 'button';
@@ -29,7 +41,7 @@ export function showGuidance(
   dismiss.textContent = 'Dismiss';
   dismiss.addEventListener('click', onDismiss, { signal });
 
-  root.append(message, retry, dismiss);
+  root.append(retry, dismiss);
   signal.addEventListener('abort', () => root.remove(), { once: true });
   (host ?? document.body).append(root);
 

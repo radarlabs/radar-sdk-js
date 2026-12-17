@@ -86,6 +86,29 @@ describe('location permissions lifecycle', () => {
     expect(document.querySelector('dialog')).toBeNull();
   });
 
+  it('renders the detected device, browser and site steps after denial', async () => {
+    const original = Object.getOwnPropertyDescriptor(navigator, 'userAgent');
+    Object.defineProperty(navigator, 'userAgent', {
+      configurable: true,
+      value: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36',
+    });
+    try {
+      const result = Radar.ui.requestLocationPermissions({ container: host });
+      await flush();
+      const lists = host.querySelectorAll('ol');
+      expect(lists).toHaveLength(3);
+      expect(lists[0]?.textContent).toMatch(/Use location/i);
+      expect(lists[1]?.textContent).toContain('Chrome');
+      expect(lists[2]?.textContent).toMatch(/Site settings/i);
+      button('Dismiss').click();
+      await expect(result).resolves.toBe(false);
+      expect(host.textContent).toBe('Existing content');
+    } finally {
+      if (original) Object.defineProperty(navigator, 'userAgent', original);
+      else Reflect.deleteProperty(navigator, 'userAgent');
+    }
+  });
+
   it.each(['change', 'focus', 'visibilitychange'])('detects restoration on %s and removes listeners', async (event) => {
     const result = Radar.ui.requestLocationPermissions({ container: host });
     await flush();
