@@ -19,7 +19,7 @@ declare module 'radar-sdk-js' {
     errors: typeof errors;
   }
   namespace Radar {
-    let ui: RadarUI; // eslint-disable-line no-unused-vars
+    var ui: RadarUI; // eslint-disable-line no-unused-vars
   }
 }
 

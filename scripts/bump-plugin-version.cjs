@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const ALLOWED_PLUGINS = ['maps', 'autocomplete'];
+const ALLOWED_PLUGINS = ['maps', 'autocomplete', 'permissions'];
 
 const pluginName = process.argv[2];
 let version = process.argv[3];
