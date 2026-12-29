@@ -22,7 +22,7 @@ every page, in a build file that git ignores:
 
 ```bash
 API_HOST=https://api.radar-staging.com
-echo ";{ const init = Radar.initialize; Radar.initialize = (key, options) => init.call(Radar, key, { ...options, host: '$API_HOST' }); }" >> cdn/radar.js
+echo ";{ const init = Radar.initialize; const host = '$API_HOST'; Radar.initialize = (first, options) => init.call(Radar, typeof first === 'string' ? first : { ...first, host }, { ...options, host }); }" >> cdn/radar.js
 ```
 
 - **Staging** is the default, because it has the latest server changes. Ask the user for a test publishable key, and never
